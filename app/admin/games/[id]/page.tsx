@@ -37,6 +37,7 @@ import {
   unpaidBookings,
 } from "@/lib/admin/queries";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
+import { getGameReviews, type GameReviews } from "@/lib/admin/reviews";
 import { appCapabilities } from "@/lib/db/capabilities";
 import { formatCzk, formatGameDateTime, formatGameTimeSpan } from "@/lib/format";
 import { gameEndsAt } from "@/lib/games/duration";
@@ -91,11 +92,12 @@ export default async function AdminGamePage({
     appCapabilities(),
     game.status === "cancelled" ? getCancelReasons([game.id]) : Promise.resolve(new Map<string, string>()),
   ]);
-  const [organizerPlayers, money] = await Promise.all([
+  const [organizerPlayers, money, reviews] = await Promise.all([
     // Whoever runs the game now stays in the dropdown even if their organizer
     // status has since been taken away.
     listOrganizerCandidates(organizer?.organizer_player_id ?? null),
     capabilities.pitchCosts ? getGameMoney(game.id) : Promise.resolve<GameMoney | null>(null),
+    capabilities.gameReviews ? getGameReviews(game.id) : Promise.resolve<GameReviews | null>(null),
   ]);
 
   const venueRow = venues.find((venue) => venue.id === game.venue_id) ?? null;
@@ -297,6 +299,47 @@ export default async function AdminGamePage({
           </section>
         )}
       </Panel>
+
+      {/*
+        WHAT THE PLAYERS SAID (2026-12-01): the "how was the game?" sheet's
+        answers, under a game that has finished. A closed prompt is counted
+        apart — it is not a rating of zero.
+      */}
+      {reviews && tab === "played" && (
+        <Panel
+          title={strings.admin.reviewsTitle}
+          testId="game-reviews"
+          className="mt-4"
+          action={
+            reviews.average !== null ? (
+              <span className="text-[12px] tabular-nums text-volt">
+                {strings.admin.reviewsAverage
+                  .replace("{average}", String(reviews.average))
+                  .replace("{count}", String(reviews.rated.length))}
+              </span>
+            ) : undefined
+          }
+        >
+          {reviews.rated.length === 0 ? (
+            <p className="m-0 text-[12px] tracking-[1px] text-faint">{strings.admin.reviewsNone}</p>
+          ) : (
+            <ul className="list-none space-y-3 p-0">
+              {reviews.rated.map((review) => (
+                <li key={`${review.nickname}-${review.at}`} className="text-[13px] leading-relaxed">
+                  <span className="font-semibold text-bone">{review.nickname}</span>
+                  <span className="ml-2 tabular-nums text-volt">{strings.reviews.outOf.replace("{rating}", String(review.rating))}</span>
+                  {review.comment && <p className="m-0 mt-1 text-muted">{review.comment}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {reviews.closed > 0 && (
+            <p className="m-0 mt-3 text-[12px] text-faint">
+              {strings.admin.reviewsClosed.replace("{count}", String(reviews.closed))}
+            </p>
+          )}
+        </Panel>
+      )}
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <CloseOutPanel

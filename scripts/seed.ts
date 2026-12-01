@@ -529,6 +529,22 @@ async function seed(): Promise<void> {
     );
   }
 
+  /*
+   * THE SEEDED GAMES ARE ALREADY ANSWERED (2026-12-01). They ended a day ago,
+   * so without this the "how was the game?" sheet would sit over every page the
+   * runner and the organizer open for a week after a seed — and over every spec
+   * that signs in as them. `e2e/game-review.spec.ts` builds its own game. A
+   * stack without the migration has no function to call, which is not a seed
+   * failure.
+   */
+  for (const [game, session] of [
+    [games.played, asRunner],
+    [games.settled, asOrganizer],
+  ] as const) {
+    const { error } = await session.rpc("dismiss_game_review", { p_game_id: game.id });
+    if (error && !/dismiss_game_review/.test(error.message)) check(`answer review for ${game.venue}`, error);
+  }
+
   // --- CANCELLED GAME: fan-out cancels bookings and credits the paid one ----
   const { data: rainedOff, error: rainedOffError } = await asRunner.rpc("create_booking", {
     p_game_id: games.cancelled.id,

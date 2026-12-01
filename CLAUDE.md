@@ -977,6 +977,25 @@ node scripts/apply-migration.mjs \
   supabase/migrations/20261116100000_game_indoor.sql --production
 ```
 
+**OUTSTANDING — round 42's seventh, "how was the game?" (ledger row 473).** Additive,
+idempotent, NOT deploy-first, order-free; applied twice locally and drilled
+(`game_reviews.sql`, 62/62 suites). Live list diffed first: production returned
+the 38 flags of `20261116100000`, all true, and this file restates all 38
+PROBED (`gameIndoor` by its column) plus `gameReviews` — 39. It adds
+`game_reviews` (one row per player per game: a 1–10 rating and an optional
+comment, or neither when the prompt was closed; **no anon or authenticated
+grant at all** — the admin reads it through the service role),
+`pending_game_review(window_days)` (the caller's LATEST finished game only),
+`submit_game_review` and `dismiss_game_review`, both refusing a player who did
+not hold a place in a finished game. The deploy is safe without it: the sheet
+and the admin's reviews panel wait for `app_capabilities()` to say
+`gameReviews`.
+
+```
+node scripts/apply-migration.mjs \
+  supabase/migrations/20261201100000_game_reviews.sql --production
+```
+
 When a UI failure looks inexplicable and the code reads correctly, check this
 list before debugging the component.
 

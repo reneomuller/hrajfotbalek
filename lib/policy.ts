@@ -241,6 +241,24 @@ export const policy = {
      */
     onlinePaymentMinutes: 30,
   },
+
+  /**
+   * "How was the game?" (2026-12-01, the owner: "after a game users that
+   * joined the game can rate it from 1-10 and write a short feedback").
+   *
+   * `windowDays` is how long after the final whistle the prompt may still
+   * appear — passed to `pending_game_review`, so it lives here alone. The
+   * scale and the comment's length are ALSO in the `game_reviews` CHECKs and
+   * in `submit_game_review`, which refuse anything else; these say the same
+   * to the control.
+   *
+   * NOT A `POLICY_VERSION` BUMP: nothing transitions on it.
+   */
+  reviews: {
+    windowDays: 7,
+    scale: 10,
+    commentMaxLength: 500,
+  },
 } as const;
 
 export type Policy = typeof policy;

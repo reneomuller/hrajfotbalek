@@ -2269,6 +2269,11 @@ export const strings = {
       "Sent to every booked player by email, word for word, and posted as a notification.",
     cancelGameConfirm: "Yes — cancel the game",
     cancelGameDone: "Game cancelled",
+    /** 2026-12-01 — what the players said after the game. */
+    reviewsTitle: "Player reviews",
+    reviewsAverage: "{average} / 10 from {count}",
+    reviewsNone: "No ratings yet.",
+    reviewsClosed: "{count} closed the prompt without rating",
     cancelledBookings: "Bookings cancelled",
     creditsIssued: "Players credited",
     waitlistCleared: "Waitlist rows cleared",
@@ -3157,6 +3162,25 @@ export const strings = {
         body: "The organizer corrected the roster. Nothing is held against you.",
       },
     },
+  },
+
+  /**
+   * "How was the game?" (2026-12-01, the owner: "after a game users that
+   * joined the game can rate it from 1-10 and write a short feedback"). A
+   * sheet over the site after the final whistle; stars, then an optional line.
+   */
+  reviews: {
+    eyebrow: "How was the game?",
+    ratingLegend: "Your rating, 1 to 10",
+    star: "{n} out of 10",
+    tapToRate: "Tap a star to rate it",
+    outOf: "{rating}/10",
+    commentLabel: "Anything to add? (optional)",
+    commentPlaceholder: "What was good, what could be better…",
+    send: "Send",
+    close: "Close",
+    thanks: "Thanks — it helps us run better games.",
+    sendFailed: "That didn't send. Check your connection and try again.",
   },
 
   common: {

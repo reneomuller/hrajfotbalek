@@ -722,6 +722,26 @@ export interface Database {
         Update: never;
         Relationships: [];
       };
+      /**
+       * 2026-12-01 — how a player rated a game they held a place in. `rating`
+       * null means they closed the prompt unanswered. Read by the admin only,
+       * through the service role.
+       */
+      game_reviews: {
+        Row: {
+          id: string;
+          game_id: string;
+          player_id: string;
+          rating: number | null;
+          comment: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        /** Written by `submit_game_review` and `dismiss_game_review` only. */
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
 
       events: {
         Row: {
@@ -1070,6 +1090,16 @@ export interface Database {
       dismiss_all_notifications: { Args: Record<string, never>; Returns: number };
       /** Round 41 — one notification out of the caller's own bell. */
       dismiss_notification: { Args: { p_notification_id: string }; Returns: boolean };
+      /** 2026-12-01 — the caller's latest finished game to ask about, if any. */
+      pending_game_review: {
+        Args: { p_window_days: number };
+        Returns: { game_id: string; venue: string; starts_at: string; duration_minutes: number | null }[];
+      };
+      submit_game_review: {
+        Args: { p_game_id: string; p_rating: number; p_comment?: string | null };
+        Returns: boolean;
+      };
+      dismiss_game_review: { Args: { p_game_id: string }; Returns: boolean };
       /** Round 42 — `p_return_credit` defaults to true in SQL; the dialog always sends it. */
       admin_remove_booking: {
         Args: { p_booking_id: string; p_return_credit?: boolean };

@@ -106,6 +106,8 @@ export interface AppCapabilities {
   pitchCosts: boolean;
   /** 2026-11-16 — `games.indoor` and `set_game_indoor`: indoor or outdoor on the card. */
   gameIndoor: boolean;
+  /** 2026-12-01 — `game_reviews` and its three functions: "how was the game?" after the final whistle. */
+  gameReviews: boolean;
 }
 
 const NONE: AppCapabilities = {
@@ -134,6 +136,7 @@ const NONE: AppCapabilities = {
   venueAddress: false,
   pitchCosts: false,
   gameIndoor: false,
+  gameReviews: false,
 };
 
 /*
@@ -200,6 +203,7 @@ const readCapabilities = stableRead(
       venueAddress: read("venueAddress"),
       pitchCosts: read("pitchCosts"),
       gameIndoor: read("gameIndoor"),
+      gameReviews: read("gameReviews"),
     };
   } catch {
     return NONE;

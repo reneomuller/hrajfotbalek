@@ -19,6 +19,9 @@ import { Header } from "@/components/chrome/Header";
 import { EMPTY_BELL, getBellState } from "@/lib/notifications/queries";
 import { getCurrentPlayer, getSessionUser } from "@/lib/auth/session";
 import { emailLocaleToRecord, saveEmailLocale } from "@/lib/email/recipientLocale";
+import { ReviewPrompt } from "@/components/reviews/ReviewPrompt";
+import { formatGameDateTime } from "@/lib/format";
+import { pendingReview } from "@/lib/reviews/pending";
 import { after } from "next/server";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 import { strings } from "@/lib/strings";
@@ -154,6 +157,8 @@ export default async function RootLayout({
   // lives in lib/auth/session.ts and authorization lives inside the RPCs —
   // see the note in components/SessionProvider.tsx.
   const player = await getCurrentPlayer();
+  // "How was the game?" (2026-12-01) — read alongside everything below, not after it.
+  const reviewRead = player ? pendingReview() : Promise.resolve(null);
 
   // The language, decided once per request. Server components read the same
   // table through `getStrings()`; client components get it from
@@ -262,6 +267,7 @@ export default async function RootLayout({
             >
               {children}
               <Footer />
+              <ReviewPrompt game={await reviewPromptGame(reviewRead, locale)} />
               {/*
                 THE LAWYER'S BANNER (Texty pro web 9.2–9.3), back with the
                 first script that needs it — and only while that script is
@@ -298,4 +304,13 @@ export default async function RootLayout({
       </body>
     </html>
   );
+}
+
+/** The game the review sheet asks about, with its kick-off in the reader's language. */
+async function reviewPromptGame(
+  read: ReturnType<typeof pendingReview>,
+  locale: Awaited<ReturnType<typeof getLocale>>,
+) {
+  const review = await read;
+  return review ? { gameId: review.gameId, venue: review.venue, when: formatGameDateTime(review.startsAt, locale) } : null;
 }

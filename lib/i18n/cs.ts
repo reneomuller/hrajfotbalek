@@ -806,6 +806,18 @@ export const cs: StringsOverlay = {
     },
   },
 
+  reviews: {
+    eyebrow: "Jaký byl zápas?",
+    ratingLegend: "Tvoje hodnocení, 1 až 10",
+    star: "{n} z 10",
+    tapToRate: "Klikni na hvězdu a ohodnoť ho",
+    commentLabel: "Chceš něco dodat? (nepovinné)",
+    commentPlaceholder: "Co bylo dobré, co by šlo líp…",
+    send: "Odeslat",
+    close: "Zavřít",
+    thanks: "Díky — pomůže nám to dělat lepší zápasy.",
+    sendFailed: "Nepodařilo se odeslat. Zkontroluj připojení a zkus to znovu.",
+  },
   common: {
     back: "Zpět",
     close: "Zavřít",
