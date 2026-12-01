@@ -977,7 +977,7 @@ node scripts/apply-migration.mjs \
   supabase/migrations/20261116100000_game_indoor.sql --production
 ```
 
-**OUTSTANDING — round 42's seventh, "how was the game?" (ledger row 473).** Additive,
+**~~OUTSTANDING~~ APPLIED, verified 2026-12-01 — round 42's seventh, "how was the game?" (ledger row 473), applied BY ME on the owner's explicit instruction (he sent the command); the Oliver-applies rule stands.** Probed through the public API as a signed-out visitor: 39 flags, all true, `gameReviews` among them; `pending_game_review`, `submit_game_review`, `dismiss_game_review` and the `game_reviews` table all answer 42501. Additive,
 idempotent, NOT deploy-first, order-free; applied twice locally and drilled
 (`game_reviews.sql`, 62/62 suites). Live list diffed first: production returned
 the 38 flags of `20261116100000`, all true, and this file restates all 38
