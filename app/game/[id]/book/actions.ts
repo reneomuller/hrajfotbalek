@@ -332,11 +332,26 @@ export async function runCreateBooking(
 ): Promise<string | BookingActionState> {
   const supabase = await createServerSupabaseClient();
 
+  /*
+   * A WAITLISTER WHO BOOKS COMES OFF THE LIST (2026-12-01). The spot-opened
+   * email now leads here rather than to a form of its own, and only
+   * `create_booking(p_from_waitlist_id)` marks the row converted — without
+   * it the player stays queued for a game they are in. Own-row RLS limits
+   * this read to the caller's entry.
+   */
+  const { data: waiting } = await supabase
+    .from("waitlist")
+    .select("id")
+    .eq("game_id", gameId)
+    .is("converted_booking_id", null)
+    .maybeSingle();
+
   const { data, error } = await supabase.rpc("create_booking", {
     p_game_id: gameId,
     p_payment_method: method,
     p_guest_count: guests,
     p_online: online,
+    p_from_waitlist_id: waiting?.id ?? null,
   });
 
   if (error) {

@@ -143,15 +143,13 @@ describe("game-cancelled fan-out (dry run)", () => {
     // A notice for each addressable player — the game is off, everyone hears.
     expect(summary.notices).toBe(2);
 
-    // A receipt ONLY for the confirmed booking whose money came back. The
-    // unpaid hold gets no receipt: a "0 CZK credited" receipt reads as a bug.
-    expect(summary.receipts).toBe(1);
+    // No second receipt (2026-12-01): the notice carries the returned Credit.
 
     // The email-less shadow is skipped, and that is a normal outcome.
     expect(summary.skippedNoEmail).toBe(1);
 
     // Every send went through the dry-run seam and logged rather than posting.
-    expect(logged.filter((line) => line.includes("[sendEmail:dry-run]"))).toHaveLength(3);
+    expect(logged.filter((line) => line.includes("[sendEmail:dry-run]"))).toHaveLength(2);
     expect(logged.some((line) => line.includes(`cx-paid-${STAMP}@test.invalid`))).toBe(true);
     expect(logged.some((line) => line.includes(`cx-hold-${STAMP}@test.invalid`))).toBe(true);
 

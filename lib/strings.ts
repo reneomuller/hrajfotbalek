@@ -2170,7 +2170,7 @@ export const strings = {
     settled: "Settled",
     // The hard block: an unpaid hold surviving into `settled` is a debt with
     // no surface left to raise it.
-    settleBlocked: "The nightly sweep could not close this game — these bookings are still unpaid:",
+    settleBlocked: "The sweep could not close this game — these bookings are still unpaid:",
     settleBlockedHint:
       "Take payment (✓ Paid on the game page) or cancel the booking. The sweep closes it on its next run — there is nothing to press.",
 
@@ -2273,7 +2273,6 @@ export const strings = {
     creditsIssued: "Players credited",
     waitlistCleared: "Waitlist rows cleared",
     noticesSent: "Notices sent",
-    receiptsSent: "Credit receipts sent",
     /* Round 42 — pitch costs. */
     pitchCostOutOfRange: "A pitch cost is a whole number of crowns, from 0 to 100,000.",
     pitchSeasonInvalid: "The season is summer or winter.",
@@ -2370,7 +2369,7 @@ export const strings = {
       rosterBookingsOne: "1 booking",
       toConfirm: "Payments to confirm",
       closeOutTitle: "After the game",
-      closeOutSweeping: "Played. The nightly sweep settles it.",
+      closeOutSweeping: "Played. The sweep settles it within five minutes.",
       cancelledTitle: "Why it was cancelled",
       dangerTitle: "Cancel or delete",
       dangerLede:

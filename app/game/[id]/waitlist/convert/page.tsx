@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { WaitlistConvert } from "@/components/WaitlistConvert";
 import { WaitlistStatus } from "@/components/game/WaitlistStatus";
 import { requireCurrentPlayer } from "@/lib/auth/session";
 import { formatCzk, formatGameDateTime } from "@/lib/format";
@@ -92,9 +91,24 @@ export default async function WaitlistConvertPage({
               body={t.games.waitlistSpotOpenBody}
             />
 
-            <div className="mt-6">
-              <WaitlistConvert gameId={game.id} />
-            </div>
+            {/*
+              INTO THE ORDINARY BOOKING, NOT A FORM OF ITS OWN (2026-12-01).
+              This page used to book on the spot with one option, "pay by
+              QR", which made it the last path to an UNPAID place — after
+              pay-first, and against Obchodní podmínky 5.1 ("výhradně
+              prostřednictvím Kreditu"); that booking also sent no email at
+              all. A waitlister now books like anybody else: a Credit, or a
+              card that buys one. Booking with a Credit takes them off the
+              list (`createBookingAction`), and the spot-opened email skips
+              anyone who already has a place (`notifyWaitlistForGame`).
+            */}
+            <Link
+              href={`/game/${game.id}/book`}
+              data-testid="convert-waitlist"
+              className="pressable mt-6 flex min-h-[52px] w-full items-center justify-center rounded-control bg-volt px-6 text-body-lg font-bold text-ink no-underline hover:bg-volt-dim active:bg-volt-dim"
+            >
+              {t.games.waitlistConvertTitle}
+            </Link>
           </>
         ) : (
           /*

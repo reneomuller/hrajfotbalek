@@ -12,6 +12,7 @@ import type { RenderedEmail } from "@/lib/email/templates/layout";
 import { expiryEmail, nudgeEmail, reminderEmail } from "@/lib/email/templates/lifecycleEmails";
 import type { EmailEnv, PaymentReceipt } from "@/lib/email/templates/parts";
 import { waitlistSpotOpenEmail } from "@/lib/email/templates/waitlistEmail";
+import { formatDate } from "@/lib/format";
 import { resolveStrings } from "@/lib/i18n/resolve";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import { policy } from "@/lib/policy";
@@ -210,6 +211,26 @@ describe("the booking confirmation — the approved template", () => {
     // Assert
     expect(email.html).toContain(`href="${game.mapsUrl}"`);
   });
+
+  it("gives the venue's address, as Texty pro web 5.2 asks", () => {
+    // Act
+    const email = bookingConfirmedEmail(
+      { ...game, address: "Pod Pražačkou 1, Praha 3", places: 1, creditsPaid: 1 },
+      env("cs"),
+    );
+
+    // Assert
+    expect(email.text).toContain("Pražačka, Pod Pražačkou 1, Praha 3");
+    expect(email.html).toContain("Pod Pražačkou 1, Praha 3");
+  });
+
+  it("names the venue alone when it has no address yet", () => {
+    // Act
+    const email = bookingConfirmedEmail({ ...game, address: null, places: 1, creditsPaid: 1 }, env("en"));
+
+    // Assert
+    expect(email.text).toContain(`Pražačka · ${game.mapsUrl}`);
+  });
 });
 
 describe("the payment request", () => {
@@ -245,6 +266,26 @@ describe("windows come from policy, not from copy", () => {
 
     // Assert
     expect(email.text).toContain(`extended by ${policy.credits.cancelledGameExtensionDays} days`);
+  });
+
+  it("names the date the returned Credit is now valid until, as Texty pro web 5.3 asks", () => {
+    // Act
+    const en = gameCancelledEmail({ ...game, creditsReturned: 1, creditValidUntil: "2027-01-20T10:00:00Z" }, env("en"));
+    const cs = gameCancelledEmail({ ...game, creditsReturned: 1, creditValidUntil: "2027-01-20T10:00:00Z" }, env("cs"));
+
+    // Assert
+    expect(en.text).toContain(`Valid until`);
+    expect(en.text).toContain(formatDate("2027-01-20T10:00:00Z", "en"));
+    expect(cs.text).toContain(`Platnost do`);
+    expect(cs.text).toContain(formatDate("2027-01-20T10:00:00Z", "cs"));
+  });
+
+  it("names no date for Credit that never expires", () => {
+    // Act
+    const email = gameCancelledEmail({ ...game, creditsReturned: 1, creditValidUntil: null }, env("en"));
+
+    // Assert
+    expect(email.text).not.toContain("Valid until");
   });
 });
 

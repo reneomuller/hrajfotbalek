@@ -10,7 +10,10 @@ import { createServiceRoleSupabaseClient } from "@/lib/supabase/clients";
  *
  *   `email_locale`    chosen at signup (pre-set from the browser's language)
  *                     and changeable on the account page; recorded at the next
- *                     sign-in for anyone who signed up before it existed
+ *                     sign-in for anyone who signed up before it existed — and,
+ *                     since 2026-12-01, MOVED BY THE SITE'S LANGUAGE SWITCH and
+ *                     recorded on the first visit of an account that has none
+ *                     (the owner: "based on which language their site is in")
  *   `consent_locale`  the language the terms were read in at signup (round
  *                     40) — the best guess for an account that has no choice
  *                     recorded yet
@@ -44,6 +47,45 @@ export function emailLocaleToRecord(
   siteLocale: Locale,
 ): Locale | null {
   return localeFromMetadata(metadata) ? null : siteLocale;
+}
+
+/**
+ * What to write when the reader switches the SITE's language: that language,
+ * unless the emails are already in it. A switch outranks the signup guess
+ * (`consent_locale`) and an earlier choice alike — it is the newest thing the
+ * reader has said about what they read. Pure, so it is testable.
+ */
+export function emailLocaleOnSwitch(
+  metadata: Record<string, unknown> | null | undefined,
+  siteLocale: Locale,
+): Locale | null {
+  return metadata?.email_locale === siteLocale ? null : siteLocale;
+}
+
+/**
+ * Writes the email language through the SERVICE ROLE, not the reader's session
+ * (2026-12-01). `auth.updateUser` on the session rewrites the login cookies, and
+ * doing that on an ordinary page load disturbed the page it ran on — the first
+ * version recorded from a client component and broke the booking specs. The
+ * admin API touches the account and nothing in the browser. The whole metadata
+ * is passed back with the one key changed, so the write means the same thing
+ * whether the auth server merges metadata or replaces it. Best-effort: never
+ * throws.
+ */
+export async function saveEmailLocale(
+  authUserId: string,
+  metadata: Record<string, unknown>,
+  locale: Locale,
+): Promise<void> {
+  try {
+    const supabase = createServiceRoleSupabaseClient();
+    const { error } = await supabase.auth.admin.updateUserById(authUserId, {
+      user_metadata: { ...metadata, email_locale: locale },
+    });
+    if (error) console.error("saving the email language failed", error.message);
+  } catch (error) {
+    console.error("saving the email language failed", error);
+  }
 }
 
 /**

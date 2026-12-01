@@ -18,7 +18,6 @@ export interface CancelGameState {
   creditsIssued?: number;
   waitlistCleared?: number;
   noticesSent?: number;
-  receiptsSent?: number;
 }
 
 /**
@@ -111,6 +110,7 @@ export async function cancelGameAction(
     startsAt: game?.starts_at ?? new Date().toISOString(),
     durationMinutes: extras.durationMinutes,
     mapsUrl: extras.mapsUrl,
+    address: extras.address,
     gameUrl: `${base}/games`,
     accountUrl: `${base}/account`,
     recipients,
@@ -133,6 +133,5 @@ export async function cancelGameAction(
     creditsIssued: recipients.filter((r) => r.creditCzk > 0).length,
     waitlistCleared: waitlistBefore ?? 0,
     noticesSent: summary.notices,
-    receiptsSent: summary.receipts,
   };
 }

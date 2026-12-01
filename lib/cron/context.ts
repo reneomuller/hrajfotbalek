@@ -14,6 +14,8 @@ type GameRow = Database["public"]["Tables"]["games"]["Row"];
 export interface GameExtras {
   durationMinutes: number | null;
   mapsUrl: string | null;
+  /** The venue's street address (Texty pro web 5.2), null until one is typed. */
+  address: string | null;
   /** Round 41 — `/game/<number>` once the game has one, `/game/<id>` before. */
   path: string | null;
 }
@@ -36,23 +38,26 @@ export async function gameEmailExtras(gameId: string): Promise<GameExtras> {
       game_number?: number;
     } | null;
     const path = row ? gamePath({ id: gameId, game_number: row.game_number }) : null;
-    if (!row?.venue_id) return { durationMinutes: row?.duration_minutes ?? null, mapsUrl: null, path };
+    if (!row?.venue_id) return { durationMinutes: row?.duration_minutes ?? null, mapsUrl: null, address: null, path };
 
-    const { data: venue } = await supabase
-      .from("venues")
-      .select("name, map_query, map_url")
-      .eq("id", row.venue_id)
-      .maybeSingle();
-    const place = venue as { name: string; map_query: string | null; map_url: string | null } | null;
+    // `*` for the same reason: `address` arrived with migration 20261106110000.
+    const { data: venue } = await supabase.from("venues").select("*").eq("id", row.venue_id).maybeSingle();
+    const place = venue as {
+      name: string;
+      map_query: string | null;
+      map_url: string | null;
+      address?: string | null;
+    } | null;
     return {
       durationMinutes: row.duration_minutes,
       path,
       mapsUrl: place
         ? venueMapsHref({ name: place.name, mapQuery: place.map_query, mapUrl: place.map_url })
         : null,
+      address: place?.address?.trim() || null,
     };
   } catch {
-    return { durationMinutes: null, mapsUrl: null, path: null };
+    return { durationMinutes: null, mapsUrl: null, address: null, path: null };
   }
 }
 
@@ -76,6 +81,7 @@ export async function bookingEmailContext(
     convertUrl: `${base}/game/${game.id}/waitlist/convert`,
     durationMinutes: extras.durationMinutes,
     mapsUrl: extras.mapsUrl,
+    address: extras.address,
     places: 1 + (booking.guest_count ?? 0),
     creditsPaid: credited > 0 ? credited : null,
     amountDueCzk: amountDueCzk(booking.price_czk, booking.credit_applied_czk),

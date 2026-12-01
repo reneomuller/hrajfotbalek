@@ -64,8 +64,6 @@ export function CancelGameButton({
           <dd className="m-0 text-right tabular-nums text-bone">{state.waitlistCleared}</dd>
           <dt className="text-muted">{strings.admin.noticesSent}</dt>
           <dd className="m-0 text-right tabular-nums text-bone">{state.noticesSent}</dd>
-          <dt className="text-muted">{strings.admin.receiptsSent}</dt>
-          <dd className="m-0 text-right tabular-nums text-bone">{state.receiptsSent}</dd>
         </dl>
       </div>
     );

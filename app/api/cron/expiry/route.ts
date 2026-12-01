@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
 import { bookingEmailContext } from "@/lib/cron/context";
 import { rejectUnauthorizedCron } from "@/lib/cron/guard";
-import { dispatchEmail } from "@/lib/email/dispatch";
+import { dispatchEmailInBatch } from "@/lib/email/dispatch";
+import { releasableBeforeKickOff } from "@/lib/cron/expiryDue";
 import { notifyWaitlistForGame } from "@/lib/cron/waitlistRelease";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/clients";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Expiry sweep — every 15 minutes.
+ * Expiry sweep — every 15 minutes (`vercel.json`; daily until 2026-12-01, the
+ * Hobby plan's limit).
  *
  * Transitions `reserved` bookings past their `expires_at` to `expired` through
  * `expire_booking`, which emits `booking_expired` + `spot_released` in one
@@ -32,23 +34,32 @@ export async function GET(request: Request) {
   const supabase = createServiceRoleSupabaseClient();
 
   // Uses the (status, expires_at) index from Phase 4.
-  const { data: due, error } = await supabase
+  const now = new Date();
+  const { data: overdue, error } = await supabase
     .from("bookings")
     .select("id, game_id, player_id, price_czk, credit_applied_czk")
     .eq("status", "reserved")
     .not("expires_at", "is", null)
-    .lt("expires_at", new Date().toISOString());
+    .lt("expires_at", now.toISOString());
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  // Never after kick-off: the nudge's grace can run past it (2026-12-01).
+  const gameIds = [...new Set((overdue ?? []).map((booking) => booking.game_id))];
+  const { data: kickOffs } = gameIds.length
+    ? await supabase.from("games").select("id, starts_at").in("id", gameIds)
+    : { data: [] };
+  const startsAtByGame = new Map((kickOffs ?? []).map((game) => [game.id, game.starts_at]));
+  const due = releasableBeforeKickOff(overdue ?? [], startsAtByGame, now);
 
   const expired: string[] = [];
   const failed: string[] = [];
   const releasedGames = new Set<string>();
   let emails = 0;
 
-  for (const booking of due ?? []) {
+  for (const booking of due) {
     const { error: rpcError } = await supabase.rpc("expire_booking", {
       p_booking_id: booking.id,
     });
@@ -70,7 +81,7 @@ export async function GET(request: Request) {
 
     if (game && player) {
       const context = await bookingEmailContext(booking, game, player);
-      const outcome = await dispatchEmail({
+      const outcome = await dispatchEmailInBatch({
         event: "booking_expired",
         to: player.email,
         context,
@@ -102,7 +113,8 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json({
-    scanned: due?.length ?? 0,
+    scanned: overdue?.length ?? 0,
+    afterKickOff: (overdue?.length ?? 0) - due.length,
     expired: expired.length,
     skipped: failed.length,
     expiryEmails: emails,

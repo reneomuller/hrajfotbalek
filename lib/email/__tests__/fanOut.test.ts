@@ -33,7 +33,7 @@ const input = {
   gameUrl: "https://hrajfotbal.com/games",
   accountUrl: "https://hrajfotbal.com/account",
   recipients: [
-    // paid — gets the notice AND the credit receipt
+    // paid — gets the notice, which carries the returned Credit
     { bookingId: "b1", email: "paid@example.com", nickname: "Paid", creditCzk: 200 },
     // unpaid reservation — notice only, nothing to receipt
     { bookingId: "b2", email: "unpaid@example.com", nickname: "Unpaid", creditCzk: 0 },
@@ -54,13 +54,19 @@ describe("game_cancelled fan-out", () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it("notices every affected player and receipts only the credited ones", async () => {
+  /*
+   * ONE EMAIL PER PLAYER (2026-12-01). The credited player used to get a second
+   * one — the self-cancel receipt — whose copy since round 41 says "you
+   * cancelled". The notice already shows what came back and until when.
+   */
+  it("notices every affected player once, and sends no second receipt", async () => {
+    // Act
     const summary = await fanOutGameCancelled(input);
 
+    // Assert
     expect(summary.notices).toBe(2);
-    expect(summary.receipts).toBe(1);
     expect(summary.skippedNoEmail).toBe(1);
-    expect(logs).toHaveLength(3);
+    expect(logs).toHaveLength(2);
   });
 
   it("sends nothing extra on a re-run", async () => {
@@ -70,8 +76,7 @@ describe("game_cancelled fan-out", () => {
     const second = await fanOutGameCancelled(input);
 
     expect(second.notices).toBe(0);
-    expect(second.receipts).toBe(0);
-    expect(second.skippedAlreadySent).toBe(3);
+    expect(second.skippedAlreadySent).toBe(2);
     expect(logs).toHaveLength(0);
   });
 
@@ -80,12 +85,11 @@ describe("game_cancelled fan-out", () => {
     await fanOutGameCancelled({ ...input, recipients: input.recipients.slice(0, 1) });
     logs.length = 0;
 
-    // Resume with the full list: the already-delivered pair is skipped.
+    // Resume with the full list: the already-delivered notice is skipped.
     const resumed = await fanOutGameCancelled(input);
 
-    expect(resumed.skippedAlreadySent).toBe(2);
+    expect(resumed.skippedAlreadySent).toBe(1);
     expect(resumed.notices).toBe(1); // only the unpaid player
-    expect(resumed.receipts).toBe(0);
     expect(logs).toHaveLength(1);
   });
 
@@ -94,7 +98,7 @@ describe("game_cancelled fan-out", () => {
       ...input,
       recipients: [input.recipients[2]],
     });
-    expect(summary).toMatchObject({ notices: 0, receipts: 0, skippedNoEmail: 1 });
+    expect(summary).toMatchObject({ notices: 0, skippedNoEmail: 1 });
     expect(logs).toHaveLength(0);
   });
 });

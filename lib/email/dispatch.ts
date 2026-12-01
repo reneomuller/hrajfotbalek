@@ -80,6 +80,8 @@ export interface DispatchContext {
   durationMinutes?: number | null;
   /** Round 41 — the venue's Maps link, for the Where row. */
   mapsUrl?: string | null;
+  /** The venue's street address, for the Where row (Texty pro web 5.2). */
+  address?: string | null;
   /** Round 41 — the player plus guests on this booking. */
   places?: number;
   /** Round 41 — Credits the booking spent, shown as "Paid". */
@@ -93,6 +95,8 @@ export interface DispatchContext {
   cancelOutcome?: CancelOutcome;
   /** Round 16 item 19 — the organizer's written reason for a cancellation. */
   reason?: string | null;
+  /** When the Credit a cancelled game returned is now valid until (Texty pro web 5.3). */
+  creditValidUntil?: string | null;
   ics?: EmailAttachment;
   /** Round 41 — money moved: the card receipt, the terms box as ticked and the terms. */
   receipt?: PaymentReceipt | null;
@@ -141,6 +145,7 @@ export function renderTemplate(
     startsAt: ctx.startsAt,
     durationMinutes: ctx.durationMinutes ?? null,
     mapsUrl: ctx.mapsUrl ?? null,
+    address: ctx.address ?? null,
     gameUrl: ctx.gameUrl,
   };
   const creditsReturned = creditsFromCzk(ctx.creditCzk ?? 0);
@@ -193,6 +198,7 @@ export function renderTemplate(
           creditsReturned,
           // Round 16 item 19. Null on a game cancelled before reasons existed.
           reason: ctx.reason ?? null,
+          creditValidUntil: ctx.creditValidUntil ?? null,
         },
         env,
       );
@@ -209,7 +215,7 @@ export interface DispatchInput {
 }
 
 export type DispatchOutcome =
-  | { sent: false; reason: "unmapped" | "suppressed" | "no_recipient" }
+  | { sent: false; reason: "unmapped" | "suppressed" | "no_recipient" | "send_failed" }
   | { sent: true; template: TemplateId; result: SendEmailResult };
 
 /**
@@ -234,6 +240,22 @@ export async function dispatchEmail(input: DispatchInput): Promise<DispatchOutco
   const rendered = renderTemplate(template, input.context, env);
   const result = await sendRenderedEmail(input.to, rendered);
   return { sent: true, template, result };
+}
+
+/**
+ * `dispatchEmail` for a loop over many players — a cron sweep, the waitlist
+ * fan-out. A refused send is logged and reported as not sent, so one bounce
+ * cannot end the run for everyone after it (2026-12-01). The state the email
+ * reports has already been written by the time it is sent, which is why the
+ * loop must go on: the next run will not come back for this one.
+ */
+export async function dispatchEmailInBatch(input: DispatchInput): Promise<DispatchOutcome> {
+  try {
+    return await dispatchEmail(input);
+  } catch (error) {
+    console.error(`[dispatchEmail] ${input.event} to a player failed`, error instanceof Error ? error.message : error);
+    return { sent: false, reason: "send_failed" };
+  }
 }
 
 /**
@@ -270,6 +292,8 @@ export interface CancelledRecipient {
   nickname: string;
   /** Credit this cancellation returned. Zero for an unpaid reservation. */
   creditCzk: number;
+  /** The earliest date that Credit is now valid until; null if it never expires. */
+  creditValidUntil?: string | null;
 }
 
 export interface FanOutInput {
@@ -279,6 +303,7 @@ export interface FanOutInput {
   /** Round 41 — the length and the Maps link, for the When and Where rows. */
   durationMinutes?: number | null;
   mapsUrl?: string | null;
+  address?: string | null;
   gameUrl: string;
   accountUrl: string;
   recipients: CancelledRecipient[];
@@ -288,7 +313,6 @@ export interface FanOutInput {
 
 export interface FanOutSummary {
   notices: number;
-  receipts: number;
   skippedNoEmail: number;
   skippedAlreadySent: number;
 }
@@ -318,18 +342,18 @@ export function resetFanOutGuard(): void {
 }
 
 /**
- * Fans the game-cancelled notice out to every affected player, plus the
- * cancellation + credit receipt to those whose money was returned.
+ * Fans the game-cancelled notice out to every affected player — ONE email
+ * each (2026-12-01).
  *
- * Two emails for a credited player is deliberate and not a duplicate: the
- * notice says the game is off, the receipt accounts for the money. Players
- * with an unpaid reservation get the notice only — there is nothing to
- * receipt, and a "0 CZK credited" receipt reads as a bug.
+ * ~~Plus the cancellation + credit receipt to those whose money was
+ * returned~~: since round 41 that receipt's copy is the player's OWN
+ * cancellation ("Your place is released", "because you cancelled a
+ * booking"), so a credited player was told twice and once wrongly. The
+ * notice already carries what came back and, now, until when.
  */
 export async function fanOutGameCancelled(input: FanOutInput): Promise<FanOutSummary> {
   const summary: FanOutSummary = {
     notices: 0,
-    receipts: 0,
     skippedNoEmail: 0,
     skippedAlreadySent: 0,
   };
@@ -350,35 +374,20 @@ export async function fanOutGameCancelled(input: FanOutInput): Promise<FanOutSum
       reason: input.reason ?? null,
       durationMinutes: input.durationMinutes ?? null,
       mapsUrl: input.mapsUrl ?? null,
+      address: input.address ?? null,
+      creditValidUntil: recipient.creditValidUntil ?? null,
     };
 
-    const sends: { event: DispatchableEvent; key: string }[] = [
-      { event: "game_cancelled", key: `${input.gameId}:${recipient.bookingId}:notice` },
-    ];
-    if (recipient.creditCzk > 0) {
-      sends.push({
-        event: "booking_cancelled",
-        key: `${input.gameId}:${recipient.bookingId}:receipt`,
-      });
+    const key = `${input.gameId}:${recipient.bookingId}:notice`;
+    if (alreadyFannedOut.has(key)) {
+      summary.skippedAlreadySent += 1;
+      continue;
     }
 
-    for (const send of sends) {
-      if (alreadyFannedOut.has(send.key)) {
-        summary.skippedAlreadySent += 1;
-        continue;
-      }
-
-      const outcome = await dispatchEmail({
-        event: send.event,
-        to: recipient.email,
-        context,
-      });
-
-      if (outcome.sent) {
-        alreadyFannedOut.add(send.key);
-        if (send.event === "game_cancelled") summary.notices += 1;
-        else summary.receipts += 1;
-      }
+    const outcome = await dispatchEmail({ event: "game_cancelled", to: recipient.email, context });
+    if (outcome.sent) {
+      alreadyFannedOut.add(key);
+      summary.notices += 1;
     }
   }
 

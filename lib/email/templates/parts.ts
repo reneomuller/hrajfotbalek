@@ -36,6 +36,8 @@ export interface GameFacts {
   durationMinutes?: number | null;
   /** The venue's own Maps link; absent renders the venue name alone. */
   mapsUrl?: string | null;
+  /** The venue's street address (Texty pro web 5.2); absent until the owner types one. */
+  address?: string | null;
   gameUrl: string;
 }
 
@@ -102,11 +104,14 @@ export function whenRow(env: EmailEnv, game: GameFacts): EmailRow {
 
 export function whereRow(env: EmailEnv, game: GameFacts): EmailRow {
   const { common } = env.t.emails;
-  if (!game.mapsUrl) return { label: common.where, value: game.venue };
+  // The address after the name (2026-12-01, Texty pro web 5.2): the reader
+  // should be able to find the pitch from the email alone.
+  const place = game.address?.trim() ? `${game.venue}, ${game.address.trim()}` : game.venue;
+  if (!game.mapsUrl) return { label: common.where, value: place };
   return {
     label: common.where,
-    value: html`${game.venue} · ${emailLink(game.mapsUrl, `${common.openMaps}\u00a0→`)}`,
-    text: `${game.venue} · ${game.mapsUrl}`,
+    value: html`${place} · ${emailLink(game.mapsUrl, `${common.openMaps}\u00a0→`)}`,
+    text: `${place} · ${game.mapsUrl}`,
   };
 }
 

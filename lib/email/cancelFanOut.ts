@@ -44,6 +44,15 @@ export async function collectCancelledRecipients(
 
   const byId = new Map((players ?? []).map((player) => [player.id, player]));
 
+  // What each booking's returned Credit is now valid until (Texty pro web 5.3).
+  const bookingIds = affected.map((row) => row.booking_id).filter(Boolean) as string[];
+  const { data: returned } = await service
+    .from("credit_ledger")
+    .select("booking_id, expires_at")
+    .in("booking_id", bookingIds)
+    .eq("reason", "cancellation_credit");
+  const validUntil = earliestValidUntilByBooking(returned ?? []);
+
   return affected.map((row) => {
     const player = byId.get(row.player_id as string);
     const credit = Number(
@@ -54,6 +63,24 @@ export async function collectCancelledRecipients(
       email: player?.email ?? null,
       nickname: player?.nickname ?? "",
       creditCzk: credit,
+      creditValidUntil: validUntil.get(row.booking_id as string) ?? null,
     };
   });
+}
+
+/**
+ * The earliest date among each booking's returned Credits. A booking paid from
+ * two passes comes back as two rows with two dates, and the email names the
+ * first to lapse; Credit from before round 40 has no date and is left out.
+ */
+export function earliestValidUntilByBooking(
+  rows: { booking_id: string | null; expires_at: string | null }[],
+): Map<string, string> {
+  const earliest = new Map<string, string>();
+  for (const row of rows) {
+    if (!row.booking_id || !row.expires_at) continue;
+    const current = earliest.get(row.booking_id);
+    if (!current || Date.parse(row.expires_at) < Date.parse(current)) earliest.set(row.booking_id, row.expires_at);
+  }
+  return earliest;
 }

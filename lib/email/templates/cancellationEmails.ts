@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { policy } from "@/lib/policy";
 import { renderEmail, type EmailRow, type RenderedEmail } from "./layout";
 import {
@@ -72,6 +73,12 @@ export interface GameCancelledProps extends GameFacts {
    * and inventing one would be worse than the silence.
    */
   reason?: string | null;
+  /**
+   * The date the returned Credit is valid until — the earliest, when it came
+   * back as several. Null for Credit bought before round 40, which never
+   * expires, and absent when nothing came back.
+   */
+  creditValidUntil?: string | null;
 }
 
 /**
@@ -99,9 +106,22 @@ export function gameCancelledEmail(props: GameCancelledProps, env: EmailEnv): Re
     headline: copy.headline,
     lede: `${fill(copy.lede, values)} ${fill(credited ? copy.creditLine : copy.noCreditLine, values)}`,
     quote: props.reason?.trim() || null,
-    rows: [whenRow(env, props), whereRow(env, props), ...returnedRow(env, props.creditsReturned)],
+    rows: [
+      whenRow(env, props),
+      whereRow(env, props),
+      ...returnedRow(env, props.creditsReturned),
+      ...validUntilRow(env, credited ? props.creditValidUntil : null),
+    ],
     cta: { href: `${env.baseUrl}/games`, label: e.common.findAnother },
     smallPrint: plainSmallPrint(env),
     footer: copy.footer,
   });
+}
+
+/**
+ * "Nově platí do {datum}" — Texty pro web 5.3 asks the cancellation email for
+ * the new date, not only "seven days longer" (2026-12-01).
+ */
+function validUntilRow(env: EmailEnv, validUntil: string | null | undefined): EmailRow[] {
+  return validUntil ? [{ label: env.t.emails.receipt.validUntil, value: formatDate(validUntil, env.locale) }] : [];
 }

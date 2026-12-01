@@ -1,4 +1,4 @@
-import { dispatchEmail } from "@/lib/email/dispatch";
+import { dispatchEmailInBatch } from "@/lib/email/dispatch";
 import { gameEmailExtras } from "@/lib/cron/context";
 import { siteUrl } from "@/lib/site";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/clients";
@@ -39,6 +39,20 @@ export async function notifyWaitlistForGame(gameId: string): Promise<number> {
 
   if (rows.length === 0) return 0;
 
+  /*
+   * NOBODY IS TOLD A SPOT OPENED IN A GAME THEY ARE ALREADY IN (2026-12-01). A
+   * waitlister who books by card keeps their waitlist row — only the Credit
+   * path converts it — and `notify_waitlist` returns every unconverted row.
+   */
+  const { data: holders } = await supabase
+    .from("bookings")
+    .select("player_id")
+    .eq("game_id", gameId)
+    .in("status", ["reserved", "confirmed"]);
+  const booked = new Set((holders ?? []).map((row) => row.player_id));
+  const waiting = rows.filter((row) => !booked.has(row.player_id));
+  if (waiting.length === 0) return 0;
+
   const { data: game } = await supabase
     .from("games")
     .select("id, venue, starts_at")
@@ -50,8 +64,8 @@ export async function notifyWaitlistForGame(gameId: string): Promise<number> {
   const [base, extras] = await Promise.all([siteUrl(), gameEmailExtras(game.id)]);
   let sent = 0;
 
-  for (const row of rows) {
-    const outcome = await dispatchEmail({
+  for (const row of waiting) {
+    const outcome = await dispatchEmailInBatch({
       event: "waitlist_notified",
       to: row.email,
       context: {
@@ -63,6 +77,7 @@ export async function notifyWaitlistForGame(gameId: string): Promise<number> {
         convertUrl: `${base}/game/${game.id}/waitlist/convert`,
         durationMinutes: extras.durationMinutes,
         mapsUrl: extras.mapsUrl,
+        address: extras.address,
       },
     });
     if (outcome.sent) sent += 1;

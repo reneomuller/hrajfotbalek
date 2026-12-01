@@ -140,23 +140,38 @@ test("cancel → credit → release → convert, with nothing pressed in between
   expect(after?.status).toBe("published");
 
   // And the freed spot is claimable — the conversion page works for the person
-  // who was waiting, with no admin step in between.
+  // who was waiting, with no admin step in between. Since 2026-12-01 it leads
+  // into the ORDINARY booking (a Credit, or a card that buys one) rather than
+  // booking an unpaid "pay by QR" place of its own.
+  await setWalletTo(players.runner.id, game.priceCzk);
   await context.clearCookies();
   await signInAs(context, players.runner);
   await page.goto(`/game/${game.id}/waitlist/convert`);
   // The spot-opened state, not the not-on-the-list one (§3 screen 8).
   await expect(page.getByTestId("waitlist-status")).toHaveAttribute("data-tone", "open");
   await page.getByTestId("convert-waitlist").click();
+  await page.waitForURL(new RegExp(`/game/${game.id}/book`));
+  await expect(page.getByTestId("pay-credit-input")).toBeChecked();
+  await page.getByTestId("terms-accept").check();
+  await page.getByTestId("confirm-booking").click();
 
   await expect(page.getByTestId("confirmation")).toBeVisible();
 
+  // Paid, not held — and off the list it was waiting on.
   const { data: converted } = await admin
     .from("bookings")
-    .select("status")
+    .select("id, status")
     .eq("game_id", game.id)
     .eq("player_id", players.runner.id)
     .single();
-  expect(converted?.status).toBe("reserved");
+  expect(converted?.status).toBe("confirmed");
+  const { data: entry } = await admin
+    .from("waitlist")
+    .select("converted_booking_id")
+    .eq("game_id", game.id)
+    .eq("player_id", players.runner.id)
+    .single();
+  expect(entry?.converted_booking_id).toBe(converted?.id);
 
   await setWalletTo(players.runner.id, 0);
 });
@@ -314,8 +329,8 @@ test("the waitlist states are drawn, and a position never appears without its hi
   const open = page.getByTestId("waitlist-status");
   await expect(open).toHaveAttribute("data-tone", "open");
   await expect(open).toContainText("at the same moment");
-  // The convert form stands beneath it rather than being replaced by it.
-  await expect(page.getByTestId("convert-waitlist")).toBeVisible();
+  // The way into the booking stands beneath it rather than being replaced by it.
+  await expect(page.getByTestId("convert-waitlist")).toHaveAttribute("href", `/game/${game.id}/book`);
 
   // --- not on the list ----------------------------------------------------
   // A player who never joined, landing on the same URL.

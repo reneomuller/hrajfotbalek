@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import {
   TEMPLATE_BY_EVENT,
   dispatchEmail,
+  dispatchEmailInBatch,
   resolveTemplate,
   type DispatchContext,
 } from "@/lib/email/dispatch";
@@ -190,5 +191,36 @@ describe("dispatch sending", () => {
     });
     expect(outcome).toEqual({ sent: false, reason: "unmapped" });
     expect(logs).toHaveLength(0);
+  });
+});
+
+/**
+ * ONE REFUSED EMAIL MAY NOT STOP A CRON RUN (2026-12-01). `sendEmail` throws on
+ * any non-2xx from Resend, and the expiry, nudge, reminder and waitlist sweeps
+ * awaited it bare — so one bounce ended the run, and in the expiry sweep it
+ * also skipped the waitlist fan-out for spots already released.
+ */
+describe("a send that fails inside a batch", () => {
+  const saved = { dryRun: process.env.EMAIL_DRY_RUN, key: process.env.RESEND_API_KEY };
+
+  beforeEach(() => {
+    process.env.EMAIL_DRY_RUN = "off";
+    process.env.RESEND_API_KEY = "re_test_placeholder";
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("unavailable", { status: 503 }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    process.env.EMAIL_DRY_RUN = saved.dryRun;
+    process.env.RESEND_API_KEY = saved.key;
+    vi.restoreAllMocks();
+  });
+
+  it("is reported as not sent instead of thrown", async () => {
+    // Act
+    const outcome = await dispatchEmailInBatch({ event: "payment_confirmed", to: "p@example.com", context: ctx });
+
+    // Assert
+    expect(outcome).toEqual({ sent: false, reason: "send_failed" });
   });
 });

@@ -17,7 +17,9 @@ import { capiConfig, registrationEventId } from "@/lib/analytics/metaCapi";
 import { consentBootstrapScript, gtmContainerId, userIdBootstrapScript } from "@/lib/analytics/gtm";
 import { Header } from "@/components/chrome/Header";
 import { EMPTY_BELL, getBellState } from "@/lib/notifications/queries";
-import { getCurrentPlayer } from "@/lib/auth/session";
+import { getCurrentPlayer, getSessionUser } from "@/lib/auth/session";
+import { emailLocaleToRecord, saveEmailLocale } from "@/lib/email/recipientLocale";
+import { after } from "next/server";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 import { strings } from "@/lib/strings";
 import tailwindConfig from "@/tailwind.config";
@@ -158,6 +160,20 @@ export default async function RootLayout({
   // `LocaleProvider`, so the two can never disagree and hydrate a flash of the
   // wrong language.
   const [locale, t] = await Promise.all([getLocale(), getStrings()]);
+
+  /*
+   * AN ACCOUNT WITH NO EMAIL LANGUAGE TAKES THE SITE'S (2026-12-01, the owner:
+   * emails "based on which language their site is in"). One from before round
+   * 40 that has stayed signed in never reaches the sign-in step that records
+   * it, and was written to in English while the site showed it Czech.
+   * `getSessionUser` is memoised, so reading this asks the auth server nothing
+   * new; the write runs AFTER the response and only until it has happened once.
+   */
+  const sessionUser = player ? await getSessionUser() : null;
+  const emailLocale = sessionUser ? emailLocaleToRecord(sessionUser.metadata, locale) : null;
+  if (sessionUser && emailLocale) {
+    after(() => saveEmailLocale(sessionUser.id, sessionUser.metadata, emailLocale));
+  }
 
   /*
    * GOOGLE TAG MANAGER, AND EVERYTHING THAT COMES WITH IT (round 40), only

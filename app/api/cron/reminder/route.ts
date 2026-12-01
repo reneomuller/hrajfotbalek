@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { bookingEmailContext } from "@/lib/cron/context";
 import { rejectUnauthorizedCron } from "@/lib/cron/guard";
-import { dispatchEmail } from "@/lib/email/dispatch";
+import { dispatchEmailInBatch } from "@/lib/email/dispatch";
 import { policy } from "@/lib/policy";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/clients";
 
@@ -73,7 +73,7 @@ export async function GET(request: Request) {
       const context = await bookingEmailContext(booking, game, player, {
         withIcs: true,
       });
-      const outcome = await dispatchEmail({
+      const outcome = await dispatchEmailInBatch({
         event: "reminder_sent",
         to: player.email,
         context,

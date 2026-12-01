@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailLocaleToRecord, localeFromMetadata } from "@/lib/email/recipientLocale";
+import { emailLocaleOnSwitch, emailLocaleToRecord, localeFromMetadata } from "@/lib/email/recipientLocale";
 
 /**
  * ROUND 41 — "identify the browser's language for people to receive emails in
@@ -43,5 +43,36 @@ describe("emailLocaleToRecord", () => {
     // Act / Assert
     expect(emailLocaleToRecord({ email_locale: "en" }, "cs")).toBeNull();
     expect(emailLocaleToRecord({ consent_locale: "uk" }, "cs")).toBeNull();
+  });
+});
+
+/**
+ * THE EMAILS FOLLOW THE SITE (2026-12-01, the owner: "they should receive the
+ * email based on which language their site is in"). Switching the site's
+ * language is also the reader saying which language they read.
+ */
+describe("emailLocaleOnSwitch", () => {
+  it("moves the email language to the one the site was just switched to", () => {
+    // Act
+    const locale = emailLocaleOnSwitch({ email_locale: "en" }, "cs");
+
+    // Assert
+    expect(locale).toBe("cs");
+  });
+
+  it("overrides the signup guess too, which was only ever a guess", () => {
+    // Act
+    const locale = emailLocaleOnSwitch({ consent_locale: "en" }, "uk");
+
+    // Assert
+    expect(locale).toBe("uk");
+  });
+
+  it("writes nothing when the emails are already in that language", () => {
+    // Act
+    const locale = emailLocaleOnSwitch({ email_locale: "ru" }, "ru");
+
+    // Assert
+    expect(locale).toBeNull();
   });
 });

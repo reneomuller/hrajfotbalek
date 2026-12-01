@@ -2,6 +2,8 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { getSessionUser } from "@/lib/auth/session";
+import { emailLocaleOnSwitch, saveEmailLocale } from "@/lib/email/recipientLocale";
 import {
   LOCALE_COOKIE,
   LOCALE_COOKIE_MAX_AGE,
@@ -36,6 +38,12 @@ export async function setLocale(formData: FormData): Promise<void> {
     // formatter.
     httpOnly: false,
   });
+
+  // The emails follow the site (2026-12-01): a signed-in reader who switches
+  // the site's language has also said which language their emails are in.
+  const user = await getSessionUser();
+  const emailLocale = user ? emailLocaleOnSwitch(user.metadata, requested) : null;
+  if (user && emailLocale) await saveEmailLocale(user.id, user.metadata, emailLocale);
 
   // Every surface renders copy, so the whole tree is stale after a switch.
   revalidatePath("/", "layout");
