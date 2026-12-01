@@ -22,6 +22,7 @@ import { getLocale, getStrings } from "@/lib/i18n/server";
 import { strings } from "@/lib/strings";
 import tailwindConfig from "@/tailwind.config";
 import "./globals.css";
+import { NOT_INDEXED } from "@/lib/seo/site";
 
 const themeColors = (tailwindConfig.theme?.extend?.colors ?? {}) as Record<string, string>;
 
@@ -117,6 +118,12 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s — ${strings.brand.wordmarkLead} ${strings.brand.wordmarkAccent}`,
     },
     description: t.meta.description,
+    /*
+     * NOINDEX UNLESS A PAGE SAYS OTHERWISE (2026-12-01). Only the four pages in
+     * `INDEXED_PATHS` opt back in, so a search result's sub-links can only be
+     * those — see `lib/seo/site.ts`. A page's own `robots` replaces this one.
+     */
+    robots: NOT_INDEXED,
     applicationName: "Hraj Fotbal",
     manifest: "/manifest.webmanifest",
     appleWebApp: {

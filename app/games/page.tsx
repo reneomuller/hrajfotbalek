@@ -17,12 +17,14 @@ import {
   listUpcomingGames,
 } from "@/lib/games/queries";
 import { getLocale, getStrings } from "@/lib/i18n/server";
+import { searchListing } from "@/lib/seo/site";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getStrings();
   return {
     title: t.games.listTitle,
     description: t.meta.gamesDescription,
+    ...searchListing("/games"),
   };
 }
 

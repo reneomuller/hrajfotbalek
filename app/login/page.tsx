@@ -3,10 +3,11 @@ import Link from "next/link";
 import { LoginForm } from "./LoginForm";
 import { GoogleAuthBlock } from "@/components/auth/GoogleAuthBlock";
 import { getStrings } from "@/lib/i18n/server";
+import { searchListing } from "@/lib/seo/site";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getStrings();
-  return { title: t.auth.loginTitle, description: t.meta.loginDescription };
+  return { title: t.auth.loginTitle, description: t.meta.loginDescription, ...searchListing("/login") };
 }
 
 /**

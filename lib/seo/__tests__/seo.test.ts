@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { LOCALES } from "@/lib/i18n/locales";
 import { resolveStrings } from "@/lib/i18n/resolve";
-import { homeStructuredData, robotsFor, sitemapFor } from "@/lib/seo/site";
+import { homeStructuredData, INDEXED_PATHS, robotsFor, sitemapFor } from "@/lib/seo/site";
 
 /**
  * How the site reads in a search result (2026-11-06, the owner: "the website
@@ -40,21 +41,82 @@ describe("robots.txt", () => {
     );
     expect(robots.sitemap).toBe(`${SITE}/sitemap.xml`);
   });
+
+  it("lets crawlers fetch the noindex pages the tab bar links, so they can read the noindex", () => {
+    // Act
+    const rules = robotsFor(SITE).rules;
+    const disallow = Array.isArray(rules) ? rules.flatMap((rule) => rule.disallow ?? []) : rules.disallow;
+
+    // Assert
+    expect(disallow).not.toContain("/account");
+    expect(disallow).not.toContain("/my-games");
+  });
 });
 
 describe("the sitemap", () => {
-  it("lists the public pages and none of the private ones", () => {
+  it("lists the home page, Nadcházející zápasy, Přihlášení and Game Pass — and nothing else", () => {
+    // Act
     const urls = sitemapFor(SITE).map((entry) => entry.url);
 
-    expect(urls).toEqual(expect.arrayContaining([`${SITE}/`, `${SITE}/games`, `${SITE}/pass`]));
-    expect(urls.some((url) => /\/(admin|account|my-games|login|api)/.test(url))).toBe(false);
+    // Assert
+    expect(urls).toEqual([`${SITE}/`, `${SITE}/games`, `${SITE}/login`, `${SITE}/pass`]);
+  });
+});
+
+/**
+ * ONLY FOUR PAGES MAY BE A SEARCH RESULT (2026-12-01, the owner: "the main
+ * site, under which will be Přihlášení, Nadcházející zápasy and Game Pass. Not
+ * the rest."). The round before noindexed pages one by one and missed the game
+ * pages, which were then the sub-links ("SC Koráb"). Now the root layout says
+ * noindex for everyone, and a page is listed only by calling `searchListing()`
+ * with its own path — so this walks every page rather than a list of them.
+ */
+const APP = path.join(process.cwd(), "app");
+
+function pageFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) return pageFiles(full);
+    return name === "page.tsx" ? [full] : [];
+  });
+}
+
+function routeOf(file: string): string {
+  const segments = path
+    .relative(APP, path.dirname(file))
+    .split(path.sep)
+    .filter((segment) => segment !== "" && !/^\(.*\)$/.test(segment));
+  return `/${segments.join("/")}`;
+}
+
+describe("what a search engine may list", () => {
+  const pages = pageFiles(APP).map((file) => ({ route: routeOf(file), source: readFileSync(file, "utf8") }));
+
+  it("is noindex by default, set once in the root layout", () => {
+    // Act
+    const layout = readFileSync(path.join(APP, "layout.tsx"), "utf8");
+
+    // Assert
+    expect(layout).toMatch(/robots: NOT_INDEXED/);
   });
 
-  it("leaves out Kontakt and Obchodní podmínky, which are noindex — kept out of the result's sub-links", () => {
-    const urls = sitemapFor(SITE).map((entry) => entry.url);
+  it("opts in exactly the four pages, each under its own address", () => {
+    // Act
+    const listed = pages
+      .filter((page) => /\bsearchListing\(/.test(page.source))
+      .map((page) => ({ route: page.route, argument: page.source.match(/searchListing\("([^"]*)"\)/)?.[1] }));
 
-    expect(urls).not.toContain(`${SITE}/contact`);
-    expect(urls).not.toContain(`${SITE}/terms`);
+    // Assert
+    expect(listed.map((page) => page.route).sort()).toEqual([...INDEXED_PATHS].sort());
+    for (const page of listed) expect(page.argument).toBe(page.route);
+  });
+
+  it("is never widened by a page writing its own index: true", () => {
+    // Act
+    const widened = pages.filter((page) => /index:\s*true/.test(page.source)).map((page) => page.route);
+
+    // Assert
+    expect(widened).toEqual([]);
   });
 });
 

@@ -3,11 +3,12 @@ import { PassTierCard } from "@/components/pass/PassTierCard";
 import { getSessionUser } from "@/lib/auth/session";
 import { listPassTiers } from "@/lib/pass/queries";
 import { getStrings } from "@/lib/i18n/server";
+import { searchListing } from "@/lib/seo/site";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getStrings();
   // "Game Pass" in search (2026-11-06, the owner); the page's own heading is unchanged.
-  return { title: t.meta.passTitle, description: t.meta.passDescription };
+  return { title: t.meta.passTitle, description: t.meta.passDescription, ...searchListing("/pass") };
 }
 
 export const dynamic = "force-dynamic";

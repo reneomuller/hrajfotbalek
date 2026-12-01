@@ -31,7 +31,7 @@ import { CookieSettingsLink } from "@/components/consent/CookieSettingsLink";
  */
 export async function Footer() {
   const t = await getStrings();
-  const { siteFooter, legal } = t;
+  const { siteFooter, legal, meta } = t;
 
   /*
    * `min-h-11` AND `items-center`, NOT JUST TYPE (audit F17/F6).
@@ -45,7 +45,16 @@ export async function Footer() {
   const linkClass =
     "flex min-h-11 items-center text-small text-faint no-underline transition hover:text-volt-dim";
 
+  /*
+   * GAME PASS LEADS THE ROW (2026-12-01, the owner: "the games pass to be
+   * linked to the home page but nothing structure or design wise should have
+   * to change"). It is here for search: Google picks a result's sub-links from
+   * the pages a site links most plainly, and `/pass` was reachable only from
+   * the games list. One more link in a row every page already carries, in the
+   * row's own style — and labelled as its search result is, `meta.passTitle`.
+   */
   const links = [
+    { href: "/pass", label: meta.passTitle },
     { href: "/terms", label: legal.termsTitle },
     { href: "/privacy", label: legal.privacyTitle },
     { href: "/cookies", label: legal.cookiesTitle },

@@ -16,7 +16,7 @@ import { DayHeading } from "@/components/game/DayHeading";
 import { groupByDay } from "@/lib/games/days";
 import { getLocale } from "@/lib/i18n/server";
 import { siteUrl } from "@/lib/site";
-import { homeStructuredData } from "@/lib/seo/site";
+import { homeStructuredData, searchListing } from "@/lib/seo/site";
 import { getStrings } from "@/lib/i18n/server";
 
 
@@ -26,8 +26,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t.meta.title,
     description: t.meta.description,
-    // The one address a result should show — the old Vercel alias forwards here.
-    alternates: { canonical: `${url}/` },
+    // Listed in search, at the one address a result should show — the old
+    // Vercel alias forwards here.
+    ...searchListing("/"),
     openGraph: {
       title: t.meta.title,
       description: t.meta.description,

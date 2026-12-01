@@ -107,6 +107,8 @@ test("the footer carries the four legal links and no operator block", async ({ p
   for (const href of ["/terms", "/privacy", "/cookies", "/contact"]) {
     await expect(footer.locator(`a[href="${href}"]`)).toHaveCount(1);
   }
+  // And Game Pass, so search finds it linked from every page (2026-12-01).
+  await expect(footer.locator('a[href="/pass"]')).toHaveText("Game Pass");
   await expect(page.getByTestId("footer-operator")).toHaveCount(0);
   await expect(footer).not.toContainText("Provozovatel");
   await expect(footer).not.toContainText("Česká obchodní inspekce");
