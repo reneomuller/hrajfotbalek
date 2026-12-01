@@ -17,7 +17,7 @@ export interface ReviewPromptGame {
 
 const STARS = Array.from({ length: policy.reviews.scale }, (_, index) => index + 1);
 const SCALE = String(policy.reviews.scale);
-/** How far left the sheet must be pulled before letting go closes it. */
+/** How far down the sheet must be pulled before letting go closes it. */
 const SWIPE_CLOSE_PX = 80;
 /** Movement under this is a tap on a star, not the start of a swipe. */
 const SWIPE_START_PX = 8;
@@ -35,8 +35,8 @@ const subscribeNothing = () => () => {};
  * site that they can easily select stars (1-10) and after they select the
  * stars they optionally can write feedback ... simple for the user to swipe
  * this popup away or click x to close it"; then, the same day: "change the
- * stars from 1-10 to 1-5 ... the swipe should work to make it go away
- * sideways (swipe left) and not down").
+ * stars from 1-10 to 1-5", and — after trying it sideways — "let's actually
+ * keep the swipe down instead of swipe left").
  *
  * The layout passes the game to ask about — the player's latest finished one,
  * unanswered — and this sheet owns everything after that in its own state, so
@@ -95,12 +95,12 @@ export function ReviewPrompt({ game }: { game: ReviewPromptGame | null }) {
   }
 
   /*
-   * SWIPE LEFT TO CLOSE (the owner: "sideways (swipe left) and not down"). The
-   * sheet follows the finger leftward only; past `SWIPE_CLOSE_PX` letting go
+   * SWIPE DOWN TO CLOSE (the owner tried it sideways and kept it down). The
+   * sheet follows the finger downward only; past `SWIPE_CLOSE_PX` letting go
    * slides it off and closes it, short of that it springs back. A movement
-   * under `SWIPE_START_PX`, or one more vertical than horizontal, is left
-   * alone — so a tap still lands on its star and an upward or downward flick
-   * does nothing — and the comment box keeps its own touches for typing.
+   * under `SWIPE_START_PX`, or one more sideways than downward, is left alone
+   * — so a tap still lands on its star — and the comment box keeps its own
+   * touches for typing and scrolling.
    */
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (leaving || (event.target as HTMLElement).closest("textarea")) return;
@@ -108,16 +108,16 @@ export function ReviewPrompt({ game }: { game: ReviewPromptGame | null }) {
   }
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     if (!dragStart.current) return;
-    const left = dragStart.current.x - event.clientX;
-    const down = Math.abs(event.clientY - dragStart.current.y);
-    if (drag === 0 && (left < SWIPE_START_PX || down > left)) return;
+    const down = event.clientY - dragStart.current.y;
+    const sideways = Math.abs(event.clientX - dragStart.current.x);
+    if (drag === 0 && (down < SWIPE_START_PX || sideways > down)) return;
     if (drag === 0) event.currentTarget.setPointerCapture(event.pointerId);
-    setDrag(-Math.max(0, left));
+    setDrag(Math.max(0, down));
   }
   function onPointerUp() {
     if (!dragStart.current) return;
     dragStart.current = null;
-    if (-drag <= SWIPE_CLOSE_PX) return setDrag(0);
+    if (drag <= SWIPE_CLOSE_PX) return setDrag(0);
     setLeaving(true);
     setTimeout(close, SLIDE_OUT_MS);
   }
@@ -149,17 +149,19 @@ export function ReviewPrompt({ game }: { game: ReviewPromptGame | null }) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className={`relative w-full max-w-[480px] touch-pan-y rounded-t-card bg-surface px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-5 md:rounded-card md:pb-5 ${
+        className={`relative w-full max-w-[480px] touch-none rounded-t-card bg-surface px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-3 md:rounded-card md:pb-5 ${
           drag === 0 || leaving ? "transition-[transform,opacity] duration-200" : ""
         }`}
         // The finger's distance, frame by frame — a transient value, not a style.
         // Solid while it follows the finger: a see-through sheet over the cards
         // behind it reads as a glitch. It fades only as it slides away.
         style={{
-          transform: leaving ? "translateX(-110%)" : `translateX(${drag}px)`,
+          transform: leaving ? "translateY(110%)" : `translateY(${drag}px)`,
           opacity: leaving ? 0 : 1,
         }}
       >
+        {/* The grab handle: says "pull me down" on a phone, where the swipe is. */}
+        <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-pill bg-hairline-strong md:hidden" />
 
         <button
           type="button"

@@ -12,8 +12,8 @@ import { apiClientFor, players, serviceClient, signInAs } from "./helpers/sessio
  * "HOW WAS THE GAME?" (2026-12-01, the owner: "a popup thing on top of the site
  * that they can easily select stars (1-10) and after they select the stars they
  * optionally can write feedback ... simple for the user to swipe this popup
- * away or click x to close it"; then "change the stars from 1-10 to 1-5 ...
- * the swipe should work to make it go away sideways (swipe left) and not down").
+ * away or click x to close it"; then "change the stars from 1-10 to 1-5", and,
+ * after trying it sideways, "let's actually keep the swipe down").
  *
  * A player who held a place in a game that has ended opens the site and is
  * asked once. Every way out is asserted on the ROW it writes, not on the sheet
@@ -86,7 +86,7 @@ test("the X closes it unanswered, and it does not come back", async ({ page }) =
   await expect(page.getByTestId("review-prompt")).toHaveCount(0);
 });
 
-test("a swipe left closes it, and a swipe down does not", async ({ page }) => {
+test("a swipe down closes it, and a swipe sideways does not", async ({ page }) => {
   // Arrange
   await openSite(page);
   const sheet = page.getByTestId("review-sheet");
@@ -94,21 +94,21 @@ test("a swipe left closes it, and a swipe down does not", async ({ page }) => {
   const x = box.x + box.width - 40;
   const y = box.y + 40;
 
-  // Act — pulled down: nothing happens.
+  // Act — pulled left: nothing happens.
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x, y + 60, { steps: 5 });
-  await page.mouse.move(x, y + 160, { steps: 5 });
+  await page.mouse.move(x - 60, y, { steps: 5 });
+  await page.mouse.move(x - 200, y, { steps: 5 });
   await page.mouse.up();
 
   // Assert
   await expect(page.getByTestId("review-prompt")).toBeVisible();
 
-  // Act — pulled left, well past the threshold.
+  // Act — pulled down, well past the threshold.
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x - 60, y, { steps: 5 });
-  await page.mouse.move(x - 200, y, { steps: 5 });
+  await page.mouse.move(x, y + 60, { steps: 5 });
+  await page.mouse.move(x, y + 160, { steps: 5 });
   await page.mouse.up();
 
   // Assert

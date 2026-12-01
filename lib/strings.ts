@@ -3179,7 +3179,7 @@ export const strings = {
     commentPlaceholder: "What was good, what could be better…",
     send: "Send",
     close: "Close",
-    thanks: "Thanks — it helps us run better games.",
+    thanks: "Thanks! It helps us run better games.",
     sendFailed: "That didn't send. Check your connection and try again.",
   },
 

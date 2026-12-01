@@ -815,7 +815,7 @@ export const cs: StringsOverlay = {
     commentPlaceholder: "Co bylo dobré, co by šlo líp…",
     send: "Odeslat",
     close: "Zavřít",
-    thanks: "Díky — pomůže nám to dělat lepší zápasy.",
+    thanks: "Díky! Pomůže nám to dělat lepší zápasy.",
     sendFailed: "Nepodařilo se odeslat. Zkontroluj připojení a zkus to znovu.",
   },
   common: {
