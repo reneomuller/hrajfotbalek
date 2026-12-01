@@ -153,9 +153,11 @@ export function ReviewPrompt({ game }: { game: ReviewPromptGame | null }) {
           drag === 0 || leaving ? "transition-[transform,opacity] duration-200" : ""
         }`}
         // The finger's distance, frame by frame — a transient value, not a style.
+        // Solid while it follows the finger: a see-through sheet over the cards
+        // behind it reads as a glitch. It fades only as it slides away.
         style={{
           transform: leaving ? "translateX(-110%)" : `translateX(${drag}px)`,
-          opacity: leaving ? 0 : 1 - Math.min(-drag / 400, 0.5),
+          opacity: leaving ? 0 : 1,
         }}
       >
 
