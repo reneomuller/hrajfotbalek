@@ -256,7 +256,8 @@ export const policy = {
    */
   reviews: {
     windowDays: 7,
-    scale: 10,
+    // Five stars (the owner, 2026-12-01: "change the stars from 1-10 to 1-5").
+    scale: 5,
     commentMaxLength: 500,
   },
 } as const;

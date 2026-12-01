@@ -982,7 +982,7 @@ idempotent, NOT deploy-first, order-free; applied twice locally and drilled
 (`game_reviews.sql`, 62/62 suites). Live list diffed first: production returned
 the 38 flags of `20261116100000`, all true, and this file restates all 38
 PROBED (`gameIndoor` by its column) plus `gameReviews` — 39. It adds
-`game_reviews` (one row per player per game: a 1–10 rating and an optional
+`game_reviews` (one row per player per game: a 1–5 rating and an optional
 comment, or neither when the prompt was closed; **no anon or authenticated
 grant at all** — the admin reads it through the service role),
 `pending_game_review(window_days)` (the caller's LATEST finished game only),

@@ -4,9 +4,10 @@
 -- The owner: "a popup thing on top of the site that they can easily select
 -- stars (1-10) and after they select the stars they optionally can write
 -- feedback ... simple for the user to swipe this popup away or click x to
--- close it for the ones that don't want to rate."
+-- close it for the ones that don't want to rate." — and, the same day, before
+-- this file reached production: "change the stars from 1-10 to 1-5".
 --
--- 1. `game_reviews` — one row per player per game: a rating 1–10 and an
+-- 1. `game_reviews` — one row per player per game: a rating 1–5 and an
 --    optional comment, or a row with neither when the player closed the prompt
 --    without rating, so they are not asked again. NOBODY reads it but the
 --    admin, through the service role: no anon or authenticated grant at all.
@@ -34,7 +35,7 @@ create table if not exists public.game_reviews (
   game_id    uuid not null references public.games (id) on delete cascade,
   player_id  uuid not null references public.players (id) on delete cascade,
   -- Null when the player closed the prompt without rating.
-  rating     smallint check (rating between 1 and 10),
+  rating     smallint check (rating between 1 and 5),
   comment    text check (comment is null or char_length(comment) between 1 and 500),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -43,7 +44,7 @@ create table if not exists public.game_reviews (
 );
 
 comment on table public.game_reviews is
-  'How a player rated a game they held a place in, 1-10 with an optional comment '
+  'How a player rated a game they held a place in, 1-5 with an optional comment '
   '(2026-12-01). A row with no rating means the prompt was closed unanswered. '
   'Read by the admin only, through the service role.';
 
@@ -138,7 +139,7 @@ begin
   if v_player is null then
     raise exception 'INSUFFICIENT_PERMISSION';
   end if;
-  if p_rating is null or p_rating not between 1 and 10
+  if p_rating is null or p_rating not between 1 and 5
      or (v_comment is not null and char_length(v_comment) > 500) then
     raise exception 'REVIEW_INVALID';
   end if;
@@ -159,7 +160,7 @@ revoke execute on function public.submit_game_review(uuid, integer, text) from p
 grant execute on function public.submit_game_review(uuid, integer, text) to authenticated;
 
 comment on function public.submit_game_review(uuid, integer, text) is
-  'Rates a game the caller held a place in, 1-10, with an optional comment of up to 500 '
+  'Rates a game the caller held a place in, 1-5, with an optional comment of up to 500 '
   'characters (2026-12-01). A second answer replaces the first.';
 
 create or replace function public.dismiss_game_review(p_game_id uuid)

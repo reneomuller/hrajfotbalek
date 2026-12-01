@@ -16,10 +16,13 @@ export interface ReviewPromptGame {
 }
 
 const STARS = Array.from({ length: policy.reviews.scale }, (_, index) => index + 1);
-/** How far the sheet must be pulled down before letting go closes it. */
+const SCALE = String(policy.reviews.scale);
+/** How far left the sheet must be pulled before letting go closes it. */
 const SWIPE_CLOSE_PX = 80;
 /** Movement under this is a tap on a star, not the start of a swipe. */
 const SWIPE_START_PX = 8;
+/** How long the sheet takes to slide off once let go past the threshold. */
+const SLIDE_OUT_MS = 180;
 const THANKS_MS = 1600;
 
 /** Routes where a sheet over the page would interrupt something mid-flow. */
@@ -31,7 +34,9 @@ const subscribeNothing = () => () => {};
  * "HOW WAS THE GAME?" (2026-12-01, the owner: "a popup thing on top of the
  * site that they can easily select stars (1-10) and after they select the
  * stars they optionally can write feedback ... simple for the user to swipe
- * this popup away or click x to close it").
+ * this popup away or click x to close it"; then, the same day: "change the
+ * stars from 1-10 to 1-5 ... the swipe should work to make it go away
+ * sideways (swipe left) and not down").
  *
  * The layout passes the game to ask about — the player's latest finished one,
  * unanswered — and this sheet owns everything after that in its own state, so
@@ -59,7 +64,8 @@ export function ReviewPrompt({ game }: { game: ReviewPromptGame | null }) {
   const [phase, setPhase] = useState<"asking" | "sending" | "thanks">("asking");
   const [failed, setFailed] = useState(false);
   const [drag, setDrag] = useState(0);
-  const dragStart = useRef<number | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const dragStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     if (phase !== "thanks") return;
@@ -89,27 +95,31 @@ export function ReviewPrompt({ game }: { game: ReviewPromptGame | null }) {
   }
 
   /*
-   * SWIPE DOWN TO CLOSE. The sheet follows the finger downward only; past
-   * `SWIPE_CLOSE_PX` letting go closes it, short of that it springs back. A
-   * movement under `SWIPE_START_PX` is left alone so a tap still lands on its
-   * star, and the comment box keeps its own touches for typing and scrolling.
+   * SWIPE LEFT TO CLOSE (the owner: "sideways (swipe left) and not down"). The
+   * sheet follows the finger leftward only; past `SWIPE_CLOSE_PX` letting go
+   * slides it off and closes it, short of that it springs back. A movement
+   * under `SWIPE_START_PX`, or one more vertical than horizontal, is left
+   * alone — so a tap still lands on its star and an upward or downward flick
+   * does nothing — and the comment box keeps its own touches for typing.
    */
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).closest("textarea")) return;
-    dragStart.current = event.clientY;
+    if (leaving || (event.target as HTMLElement).closest("textarea")) return;
+    dragStart.current = { x: event.clientX, y: event.clientY };
   }
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
-    if (dragStart.current === null) return;
-    const distance = Math.max(0, event.clientY - dragStart.current);
-    if (distance < SWIPE_START_PX && drag === 0) return;
+    if (!dragStart.current) return;
+    const left = dragStart.current.x - event.clientX;
+    const down = Math.abs(event.clientY - dragStart.current.y);
+    if (drag === 0 && (left < SWIPE_START_PX || down > left)) return;
     if (drag === 0) event.currentTarget.setPointerCapture(event.pointerId);
-    setDrag(distance);
+    setDrag(-Math.max(0, left));
   }
   function onPointerUp() {
-    if (dragStart.current === null) return;
+    if (!dragStart.current) return;
     dragStart.current = null;
-    if (drag > SWIPE_CLOSE_PX) close();
-    setDrag(0);
+    if (-drag <= SWIPE_CLOSE_PX) return setDrag(0);
+    setLeaving(true);
+    setTimeout(close, SLIDE_OUT_MS);
   }
 
   const lit = hover ?? rating ?? 0;
@@ -139,13 +149,15 @@ export function ReviewPrompt({ game }: { game: ReviewPromptGame | null }) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className={`relative w-full max-w-[480px] touch-none rounded-t-card bg-surface px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-3 md:rounded-card md:pb-5 ${
-          drag === 0 ? "transition-transform duration-200" : ""
+        className={`relative w-full max-w-[480px] touch-pan-y rounded-t-card bg-surface px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-5 md:rounded-card md:pb-5 ${
+          drag === 0 || leaving ? "transition-[transform,opacity] duration-200" : ""
         }`}
         // The finger's distance, frame by frame — a transient value, not a style.
-        style={{ transform: `translateY(${drag}px)` }}
+        style={{
+          transform: leaving ? "translateX(-110%)" : `translateX(${drag}px)`,
+          opacity: leaving ? 0 : 1 - Math.min(-drag / 400, 0.5),
+        }}
       >
-        <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-pill bg-hairline-strong md:hidden" />
 
         <button
           type="button"
@@ -172,14 +184,14 @@ export function ReviewPrompt({ game }: { game: ReviewPromptGame | null }) {
             <p className="m-0 mt-1 text-small text-muted">{asked.when}</p>
 
             <fieldset className="m-0 mt-4 border-0 p-0">
-              <legend className="sr-only">{t.reviews.ratingLegend}</legend>
-              <div className="flex" onPointerLeave={() => setHover(null)}>
+              <legend className="sr-only">{fillTemplate(t.reviews.ratingLegend, { max: SCALE })}</legend>
+              <div className="flex justify-center gap-1" onPointerLeave={() => setHover(null)}>
                 {STARS.map((n) => (
                   <label
                     key={n}
                     data-testid={`review-star-${n}`}
                     onPointerEnter={(event) => event.pointerType === "mouse" && setHover(n)}
-                    className="flex min-h-11 flex-1 cursor-pointer items-center justify-center"
+                    className="flex h-14 w-14 cursor-pointer items-center justify-center"
                   >
                     <input
                       type="radio"
@@ -190,14 +202,14 @@ export function ReviewPrompt({ game }: { game: ReviewPromptGame | null }) {
                       className="peer sr-only"
                     />
                     <StarGlyph lit={n <= lit} />
-                    <span className="sr-only">{fillTemplate(t.reviews.star, { n: String(n) })}</span>
+                    <span className="sr-only">{fillTemplate(t.reviews.star, { n: String(n), max: SCALE })}</span>
                   </label>
                 ))}
               </div>
             </fieldset>
 
             <p aria-live="polite" data-testid="review-score" className="m-0 mt-1 text-center text-small text-muted">
-              {rating === null ? t.reviews.tapToRate : fillTemplate(t.reviews.outOf, { rating: String(rating) })}
+              {rating === null ? t.reviews.tapToRate : fillTemplate(t.reviews.outOf, { rating: String(rating), max: SCALE })}
             </p>
 
             {rating !== null && (
@@ -249,7 +261,7 @@ function StarGlyph({ lit }: { lit: boolean }) {
     <svg
       aria-hidden
       viewBox="0 0 24 24"
-      className={`h-7 w-7 rounded peer-focus-visible:ring-2 peer-focus-visible:ring-volt ${lit ? "text-volt" : "text-faint"}`}
+      className={`h-10 w-10 rounded peer-focus-visible:ring-2 peer-focus-visible:ring-volt ${lit ? "text-volt" : "text-faint"}`}
     >
       <path
         d="M12 2.6l2.85 5.9 6.45.85-4.72 4.48 1.2 6.42L12 17.17l-5.78 3.08 1.2-6.42L2.7 9.35l6.45-.85z"

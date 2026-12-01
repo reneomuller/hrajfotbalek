@@ -38,6 +38,7 @@ import {
 } from "@/lib/admin/queries";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
 import { getGameReviews, type GameReviews } from "@/lib/admin/reviews";
+import { policy } from "@/lib/policy";
 import { appCapabilities } from "@/lib/db/capabilities";
 import { formatCzk, formatGameDateTime, formatGameTimeSpan } from "@/lib/format";
 import { gameEndsAt } from "@/lib/games/duration";
@@ -315,6 +316,7 @@ export default async function AdminGamePage({
               <span className="text-[12px] tabular-nums text-volt">
                 {strings.admin.reviewsAverage
                   .replace("{average}", String(reviews.average))
+                  .replace("{max}", String(policy.reviews.scale))
                   .replace("{count}", String(reviews.rated.length))}
               </span>
             ) : undefined
@@ -327,7 +329,9 @@ export default async function AdminGamePage({
               {reviews.rated.map((review) => (
                 <li key={`${review.nickname}-${review.at}`} className="text-[13px] leading-relaxed">
                   <span className="font-semibold text-bone">{review.nickname}</span>
-                  <span className="ml-2 tabular-nums text-volt">{strings.reviews.outOf.replace("{rating}", String(review.rating))}</span>
+                  <span className="ml-2 tabular-nums text-volt">{strings.reviews.outOf
+                      .replace("{rating}", String(review.rating))
+                      .replace("{max}", String(policy.reviews.scale))}</span>
                   {review.comment && <p className="m-0 mt-1 text-muted">{review.comment}</p>}
                 </li>
               ))}

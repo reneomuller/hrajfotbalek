@@ -812,8 +812,8 @@ export const ru: StringsOverlay = {
 
   reviews: {
     eyebrow: "Как прошёл матч?",
-    ratingLegend: "Твоя оценка, от 1 до 10",
-    star: "{n} из 10",
+    ratingLegend: "Твоя оценка, от 1 до {max}",
+    star: "{n} из {max}",
     tapToRate: "Нажми на звезду, чтобы оценить",
     commentLabel: "Хочешь что-то добавить? (необязательно)",
     commentPlaceholder: "Что было хорошо, что можно улучшить…",

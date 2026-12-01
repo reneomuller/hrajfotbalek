@@ -115,8 +115,8 @@ const INTENTIONALLY_UNTRANSLATED = new Set([
    * that has nothing in it to review.
    */
   "games.addGuests.pick",
-  // `{rating}/10` — the review sheet's score (2026-12-01): a numeral over ten
-  // reads the same in all four languages, like the picker's `+{n}` above.
+  // `{rating}/{max}` — the review sheet's score (2026-12-01): a numeral over
+  // the scale reads the same in all four languages, like the picker's `+{n}`.
   "reviews.outOf",
   // Money. `formatCzk()` renders CZK in every language, and the amount has to
   // match what the Czech banking app shows.

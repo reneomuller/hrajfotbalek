@@ -2,7 +2,8 @@
 -- HOW WAS THE GAME? (2026-12-01).
 --
 -- The owner: "after a game users that joined the game can rate it from 1-10
--- and write a short feedback" — a prompt they can answer or close. A player is
+-- and write a short feedback" — on five stars since the same day ("change the
+-- stars from 1-10 to 1-5") — a prompt they can answer or close. A player is
 -- asked about their LATEST finished game only, inside the window; one answer
 -- each, rating or closing; and nobody but the admin's service role reads them.
 --
@@ -103,7 +104,7 @@ select pg_temp.act_as_anon();
 select pg_temp.ok_probe($q$select * from public.pending_game_review(7)$q$, 'denied',
   'a signed-out visitor is asked nothing');
 select pg_temp.ok_probe(
-  $q$select public.submit_game_review('94250000-0000-0000-0000-0000000000a1'::uuid, 8)$q$,
+  $q$select public.submit_game_review('94250000-0000-0000-0000-0000000000a1'::uuid, 4)$q$,
   'denied', 'and cannot rate');
 select pg_temp.ok_probe(
   $q$select public.dismiss_game_review('94250000-0000-0000-0000-0000000000a1'::uuid)$q$,
@@ -157,7 +158,7 @@ reset role;
 
 select pg_temp.act_as('42500000-0000-0000-0000-000000000002');
 select pg_temp.ok_probe(
-  $q$select public.submit_game_review('94250000-0000-0000-0000-0000000000a1'::uuid, 8)$q$,
+  $q$select public.submit_game_review('94250000-0000-0000-0000-0000000000a1'::uuid, 4)$q$,
   'raise:REVIEW_NOT_ALLOWED', 'a player who was not in the game cannot rate it');
 reset role;
 
@@ -169,24 +170,24 @@ reset role;
 
 select pg_temp.act_as('42500000-0000-0000-0000-000000000001');
 select pg_temp.ok_probe(
-  $q$select public.submit_game_review('94250000-0000-0000-0000-0000000000a2'::uuid, 8)$q$,
+  $q$select public.submit_game_review('94250000-0000-0000-0000-0000000000a2'::uuid, 4)$q$,
   'raise:REVIEW_NOT_ALLOWED', 'a game still ahead cannot be rated');
 select pg_temp.ok_probe(
   $q$select public.submit_game_review('94250000-0000-0000-0000-0000000000a1'::uuid, 0)$q$,
   'raise:REVIEW_INVALID', 'zero is not a rating');
 select pg_temp.ok_probe(
-  $q$select public.submit_game_review('94250000-0000-0000-0000-0000000000a1'::uuid, 11)$q$,
-  'raise:REVIEW_INVALID', 'nor is eleven');
+  $q$select public.submit_game_review('94250000-0000-0000-0000-0000000000a1'::uuid, 6)$q$,
+  'raise:REVIEW_INVALID', 'nor is six — five stars is the top');
 select pg_temp.ok_probe(
-  $q$select public.submit_game_review('94250000-0000-0000-0000-0000000000a1'::uuid, 8, repeat('x', 501))$q$,
+  $q$select public.submit_game_review('94250000-0000-0000-0000-0000000000a1'::uuid, 4, repeat('x', 501))$q$,
   'raise:REVIEW_INVALID', 'a comment over 500 characters is refused');
 select pg_temp.ok_probe(
-  $q$select public.submit_game_review('94250000-0000-0000-0000-0000000000a1'::uuid, 8, '  Great game, more like this  ')$q$,
+  $q$select public.submit_game_review('94250000-0000-0000-0000-0000000000a1'::uuid, 4, '  Great game, more like this  ')$q$,
   'rows:1', 'a player rates the game they played, with a comment');
 reset role;
 
 select pg_temp.ok(
-  (select rating = 8 and comment = 'Great game, more like this'
+  (select rating = 4 and comment = 'Great game, more like this'
      from public.game_reviews
     where game_id = '94250000-0000-0000-0000-0000000000a1'
       and player_id = '4e500000-0000-0000-0000-000000000001'),
@@ -199,17 +200,17 @@ select public.dismiss_game_review('94250000-0000-0000-0000-0000000000a1');
 reset role;
 
 select pg_temp.ok(
-  (select rating = 8 from public.game_reviews
+  (select rating = 4 from public.game_reviews
     where game_id = '94250000-0000-0000-0000-0000000000a1'
       and player_id = '4e500000-0000-0000-0000-000000000001'),
   'closing an answered prompt leaves the rating alone');
 
 select pg_temp.act_as('42500000-0000-0000-0000-000000000001');
-select public.submit_game_review('94250000-0000-0000-0000-0000000000a1', 9, '   ');
+select public.submit_game_review('94250000-0000-0000-0000-0000000000a1', 5, '   ');
 reset role;
 
 select pg_temp.ok(
-  (select rating = 9 and comment is null from public.game_reviews
+  (select rating = 5 and comment is null from public.game_reviews
     where game_id = '94250000-0000-0000-0000-0000000000a1'
       and player_id = '4e500000-0000-0000-0000-000000000001'),
   'a second answer replaces the first, and a blank comment is no comment');

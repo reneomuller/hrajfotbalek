@@ -2271,7 +2271,7 @@ export const strings = {
     cancelGameDone: "Game cancelled",
     /** 2026-12-01 — what the players said after the game. */
     reviewsTitle: "Player reviews",
-    reviewsAverage: "{average} / 10 from {count}",
+    reviewsAverage: "{average} / {max} from {count}",
     reviewsNone: "No ratings yet.",
     reviewsClosed: "{count} closed the prompt without rating",
     cancelledBookings: "Bookings cancelled",
@@ -3171,10 +3171,10 @@ export const strings = {
    */
   reviews: {
     eyebrow: "How was the game?",
-    ratingLegend: "Your rating, 1 to 10",
-    star: "{n} out of 10",
+    ratingLegend: "Your rating, 1 to {max}",
+    star: "{n} out of {max}",
     tapToRate: "Tap a star to rate it",
-    outOf: "{rating}/10",
+    outOf: "{rating}/{max}",
     commentLabel: "Anything to add? (optional)",
     commentPlaceholder: "What was good, what could be better…",
     send: "Send",

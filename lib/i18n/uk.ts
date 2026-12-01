@@ -816,8 +816,8 @@ export const uk: StringsOverlay = {
 
   reviews: {
     eyebrow: "Як пройшов матч?",
-    ratingLegend: "Твоя оцінка, від 1 до 10",
-    star: "{n} з 10",
+    ratingLegend: "Твоя оцінка, від 1 до {max}",
+    star: "{n} з {max}",
     tapToRate: "Натисни на зірку, щоб оцінити",
     commentLabel: "Хочеш щось додати? (необов’язково)",
     commentPlaceholder: "Що було добре, що можна покращити…",

@@ -808,8 +808,8 @@ export const cs: StringsOverlay = {
 
   reviews: {
     eyebrow: "Jaký byl zápas?",
-    ratingLegend: "Tvoje hodnocení, 1 až 10",
-    star: "{n} z 10",
+    ratingLegend: "Tvoje hodnocení, 1 až {max}",
+    star: "{n} z {max}",
     tapToRate: "Klikni na hvězdu a ohodnoť ho",
     commentLabel: "Chceš něco dodat? (nepovinné)",
     commentPlaceholder: "Co bylo dobré, co by šlo líp…",
