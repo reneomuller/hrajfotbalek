@@ -232,7 +232,7 @@ export const ru: StringsOverlay = {
     nicknameTaken: "Такой ник уже занят. Попробуй другой.",
     marketingLabel: "Я согласен(-на) получать маркетинговые материалы по e-mail.",
     emailLocaleLabel: "Язык писем",
-    emailLocaleHint: "На этом языке будут приходить подтверждения брони, чеки и напоминания.",
+    emailLocaleHint: "На этом языке будут приходить подтверждения брони и чеки.",
     createAccount: "Создать аккаунт",
   },
 
@@ -953,13 +953,6 @@ export const ru: StringsOverlay = {
       headline: "Место ушло.",
       lede:
         "{when}, {venue}: бронь не была оплачена вовремя, поэтому место досталось игроку из листа ожидания.",
-    },
-    reminder: {
-      subject: "Завтра · {time} · {venue}",
-      preheader: "Начало: {when}. Вот все детали ещё раз.",
-      eyebrow: "До завтра",
-      headline: "Матч уже скоро.",
-      lede: "Начало: {when}, {venue}. Вот все детали ещё раз.",
     },
     waitlistSpotOpen: {
       subject: "Освободилось место · {when}",

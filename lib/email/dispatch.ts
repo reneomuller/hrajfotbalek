@@ -15,7 +15,7 @@ import {
   type CreditsExpiringProps,
   type CreditsPurchasedProps,
 } from "@/lib/email/templates/creditEmails";
-import { expiryEmail, nudgeEmail, reminderEmail } from "@/lib/email/templates/lifecycleEmails";
+import { expiryEmail, nudgeEmail } from "@/lib/email/templates/lifecycleEmails";
 import type { RenderedEmail } from "@/lib/email/templates/layout";
 import type { EmailEnv, GameFacts, PaymentReceipt } from "@/lib/email/templates/parts";
 import { waitlistSpotOpenEmail } from "@/lib/email/templates/waitlistEmail";
@@ -44,8 +44,7 @@ export type TemplateId =
   | "expiry"
   | "waitlist_spot_open"
   | "cancellation_credit"
-  | "game_cancelled"
-  | "reminder";
+  | "game_cancelled";
 
 export type DispatchableEvent =
   | "booking_created"
@@ -54,8 +53,7 @@ export type DispatchableEvent =
   | "booking_expired"
   | "waitlist_notified"
   | "booking_cancelled"
-  | "game_cancelled"
-  | "reminder_sent";
+  | "game_cancelled";
 
 export const TEMPLATE_BY_EVENT: Record<DispatchableEvent, TemplateId> = {
   booking_created: "spot_held",
@@ -65,7 +63,6 @@ export const TEMPLATE_BY_EVENT: Record<DispatchableEvent, TemplateId> = {
   waitlist_notified: "waitlist_spot_open",
   booking_cancelled: "cancellation_credit",
   game_cancelled: "game_cancelled",
-  reminder_sent: "reminder",
 };
 
 /** Everything any template might need. Unused fields stay undefined. */
@@ -178,8 +175,6 @@ export function renderTemplate(
       return nudgeEmail({ ...game, amountDueCzk: ctx.amountDueCzk ?? 0 }, env);
     case "expiry":
       return expiryEmail(game, env);
-    case "reminder":
-      return reminderEmail({ ...game, places: ctx.places }, env);
     case "waitlist_spot_open":
       return waitlistSpotOpenEmail({ ...game, convertUrl: ctx.convertUrl ?? ctx.gameUrl }, env);
     case "cancellation_credit":

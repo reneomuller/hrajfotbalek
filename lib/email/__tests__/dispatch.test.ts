@@ -52,7 +52,6 @@ describe("dispatch map", () => {
         "game_cancelled",
         "nudge_sent",
         "payment_confirmed",
-        "reminder_sent",
         "waitlist_notified",
       ].sort(),
     );
@@ -61,7 +60,15 @@ describe("dispatch map", () => {
   it("resolves one template per event, with no template used twice", () => {
     const templates = Object.values(TEMPLATE_BY_EVENT);
     expect(new Set(templates).size).toBe(templates.length);
-    expect(templates).toHaveLength(8);
+    expect(templates).toHaveLength(7);
+  });
+
+  it("sends no day-before reminder (the owner, 2026-12-01: not necessary)", () => {
+    // Act
+    const template = resolveTemplate("reminder_sent");
+
+    // Assert
+    expect(template).toBeNull();
   });
 
   it("has no magic_link key — Supabase delivers that email", () => {
@@ -77,7 +84,6 @@ describe("dispatch map", () => {
     ["waitlist_notified", "waitlist_spot_open"],
     ["booking_cancelled", "cancellation_credit"],
     ["game_cancelled", "game_cancelled"],
-    ["reminder_sent", "reminder"],
   ])("%s resolves to %s", (event, template) => {
     expect(resolveTemplate(event)).toBe(template);
   });

@@ -106,8 +106,8 @@ export interface ScratchGame {
 /**
  * A published game, created through the admin RPCs as the organizer.
  *
- * `hoursFromNow` defaults to well outside every policy window (nudge at 12h,
- * reminder at 24h), so a spec that is not testing the sweeps is never caught
+ * `hoursFromNow` defaults to well outside every policy window (the nudge at
+ * 12h), so a spec that is not testing the sweeps is never caught
  * by one.
  */
 export async function createScratchGame({

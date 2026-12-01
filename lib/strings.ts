@@ -397,7 +397,7 @@ export const strings = {
     marketingLabel: "I agree to receive marketing material by email.",
     /** Round 41 — the language a player's emails are written in. */
     emailLocaleLabel: "Emails in",
-    emailLocaleHint: "Booking confirmations, receipts and reminders arrive in this language.",
+    emailLocaleHint: "Booking confirmations and receipts arrive in this language.",
     createAccount: "Create my account",
 
     emailTaken:
@@ -2791,14 +2791,6 @@ export const strings = {
       headline: "Your spot has gone.",
       lede:
         "The reservation for {when} at {venue} wasn't paid in time, so the spot went to someone on the waitlist.",
-    },
-
-    reminder: {
-      subject: "Tomorrow · {time} · {venue}",
-      preheader: "Kick-off {when}. Here are the details again.",
-      eyebrow: "See you tomorrow",
-      headline: "Game day is close.",
-      lede: "Kick-off is {when} at {venue}. Here are the details again.",
     },
 
     waitlistSpotOpen: {

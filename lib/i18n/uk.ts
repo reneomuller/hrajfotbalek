@@ -240,7 +240,7 @@ export const uk: StringsOverlay = {
     nicknameTaken: "Такий нік уже зайнятий. Спробуй інший.",
     marketingLabel: "Я погоджуюся отримувати маркетингові матеріали електронною поштою.",
     emailLocaleLabel: "Мова листів",
-    emailLocaleHint: "Цією мовою надходитимуть підтвердження бронювань, чеки та нагадування.",
+    emailLocaleHint: "Цією мовою надходитимуть підтвердження бронювань і чеки.",
     createAccount: "Створити акаунт",
   },
 
@@ -952,13 +952,6 @@ export const uk: StringsOverlay = {
       headline: "Місце пішло.",
       lede:
         "{when}, {venue}: бронювання не було оплачено вчасно, тому місце отримав гравець зі списку очікування.",
-    },
-    reminder: {
-      subject: "Завтра · {time} · {venue}",
-      preheader: "Початок: {when}. Ось усі деталі ще раз.",
-      eyebrow: "До завтра",
-      headline: "Матч уже скоро.",
-      lede: "Початок: {when}, {venue}. Ось усі деталі ще раз.",
     },
     waitlistSpotOpen: {
       subject: "Звільнилося місце · {when}",

@@ -9,7 +9,7 @@ import {
   creditsPurchasedEmail,
 } from "@/lib/email/templates/creditEmails";
 import type { RenderedEmail } from "@/lib/email/templates/layout";
-import { expiryEmail, nudgeEmail, reminderEmail } from "@/lib/email/templates/lifecycleEmails";
+import { expiryEmail, nudgeEmail } from "@/lib/email/templates/lifecycleEmails";
 import type { EmailEnv, PaymentReceipt } from "@/lib/email/templates/parts";
 import { waitlistSpotOpenEmail } from "@/lib/email/templates/waitlistEmail";
 import { formatDate } from "@/lib/format";
@@ -71,7 +71,6 @@ function all(locale: Locale, venue = game.venue): { name: string; email: Rendere
     },
     { name: "nudge", email: nudgeEmail({ ...g, amountDueCzk: 180 }, e) },
     { name: "expiry", email: expiryEmail(g, e) },
-    { name: "reminder", email: reminderEmail({ ...g, places: 2 }, e) },
     { name: "waitlist", email: waitlistSpotOpenEmail({ ...g, convertUrl: `${BASE_URL}/game/abc/waitlist/convert` }, e) },
     { name: "cancel-credited", email: cancellationCreditEmail({ ...g, creditsReturned: 1, outcome: "credited" }, e) },
     { name: "cancel-late", email: cancellationCreditEmail({ ...g, creditsReturned: 0, outcome: "late" }, e) },
@@ -144,7 +143,7 @@ describe("every email, in every language", () => {
 describe("Credits never wear crowns", () => {
   it("shows crowns only on a receipt's price row and on a payment request", () => {
     // Arrange — the emails with no money moving at all.
-    const moneyless = ["booking-confirmed", "guests-added", "reminder", "waitlist", "cancel-credited", "cancel-late", "cancel-unpaid", "game-cancelled", "credits-expiring", "expiry"];
+    const moneyless = ["booking-confirmed", "guests-added", "waitlist", "cancel-credited", "cancel-late", "cancel-unpaid", "game-cancelled", "credits-expiring", "expiry"];
 
     // Act
     const emails = all("en").filter(({ name }) => moneyless.includes(name));

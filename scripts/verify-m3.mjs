@@ -172,20 +172,11 @@ try {
     .from('events').select('id').eq('game_id', game.id).eq('event_type', 'nudge_sent');
   check(nudgeEvents.length === 1, 'exactly one nudge_sent event after two runs', `count ${nudgeEvents.length}`);
 
-  step('reminder sweep');
-  // Move kickoff inside the 24h window so the reminder route sees it.
+  // ~~Reminder sweep~~ — the day-before reminder is gone (2026-12-01). The
+  // kick-off still moves inside the day, as the steps below were written after it.
   await admin.from('games')
     .update({ starts_at: new Date(Date.now() + 6 * 3600_000).toISOString() })
     .eq('id', game.id);
-
-  const rem1 = await (await cron('reminder')).json();
-  check(rem1.reminded >= 1, 'reminder sweep reminds the active booking', JSON.stringify(rem1));
-  const rem2 = await (await cron('reminder')).json();
-  check(rem2.reminded === 0 && rem2.emails === 0, 'IDEMPOTENT: second reminder run sends nothing', JSON.stringify(rem2));
-
-  const { data: remEvents } = await admin
-    .from('events').select('id').eq('game_id', game.id).eq('event_type', 'reminder_sent');
-  check(remEvents.length === 1, 'exactly one reminder_sent event after two runs', `count ${remEvents.length}`);
 
   step('expiry sweep + waitlist fan-out');
   // mark_nudged set expires_at to now()+grace; pull it into the past so the

@@ -138,10 +138,12 @@ export const policy = {
     visibleDays: 8,
   },
 
-  /** Pre-game reminder to everyone holding a confirmed spot. */
-  reminder: {
-    hoursBeforeStart: 24,
-  },
+  /*
+   * ~~Pre-game reminder to everyone holding a confirmed spot.~~ GONE
+   * (2026-12-01, the owner: "no day-before reminder is necessary"). The
+   * route, the template and its copy went with it; `bookings.reminder_sent_at`
+   * and `mark_reminder_sent` stay in the database, unused.
+   */
 
   /**
    * How long a game is considered in progress after `starts_at`.

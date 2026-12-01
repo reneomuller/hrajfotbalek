@@ -229,7 +229,7 @@ export const cs: StringsOverlay = {
     nicknameTaken: "Tahle přezdívka je zabraná. Zkus jinou.",
     marketingLabel: "Souhlasím se zasíláním marketingových materiálů e-mailem.",
     emailLocaleLabel: "Jazyk e-mailů",
-    emailLocaleHint: "V tomto jazyce ti budou chodit potvrzení rezervací, doklady a připomínky.",
+    emailLocaleHint: "V tomto jazyce ti budou chodit potvrzení rezervací a doklady.",
     createAccount: "Založit účet",
   },
 
@@ -938,13 +938,6 @@ export const cs: StringsOverlay = {
       headline: "Místo propadlo.",
       lede:
         "{when}, {venue}: rezervace nebyla zaplacena včas, takže místo dostal někdo z čekací listiny.",
-    },
-    reminder: {
-      subject: "Zítra · {time} · {venue}",
-      preheader: "Výkop: {when}. Tady jsou podrobnosti ještě jednou.",
-      eyebrow: "Uvidíme se zítra",
-      headline: "Zápas se blíží.",
-      lede: "Výkop: {when}, {venue}. Tady jsou podrobnosti ještě jednou.",
     },
     waitlistSpotOpen: {
       subject: "Uvolnilo se místo · {when}",

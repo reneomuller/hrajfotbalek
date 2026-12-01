@@ -1,11 +1,9 @@
-import { formatCzk, formatTime } from "@/lib/format";
+import { formatCzk } from "@/lib/format";
 import { policy } from "@/lib/policy";
 import { renderEmail, type RenderedEmail } from "./layout";
 import {
-  cancelRule,
   fill,
   plainSmallPrint,
-  playersRow,
   when,
   whenRow,
   whereRow,
@@ -59,44 +57,6 @@ export function expiryEmail(props: GameFacts, env: EmailEnv): RenderedEmail {
     lede: fill(e.expiry.lede, values),
     rows: [whenRow(env, props), whereRow(env, props)],
     cta: { href: `${env.baseUrl}/games`, label: e.common.findAnother },
-    smallPrint: plainSmallPrint(env),
-    footer: e.common.footerBooked,
-  });
-}
-
-export interface ReminderEmailProps extends GameFacts {
-  /** The player plus guests, when known. */
-  places?: number;
-}
-
-/**
- * "See you tomorrow" — the afternoon sweep, to everyone holding a place on a
- * game within `policy.reminder.hoursBeforeStart`. It restates the cancel rule
- * because this is the email somebody reads when they realise they cannot go.
- */
-export function reminderEmail(props: ReminderEmailProps, env: EmailEnv): RenderedEmail {
-  const e = env.t.emails;
-  const values = {
-    when: when(env, props.startsAt),
-    time: formatTime(props.startsAt, env.locale),
-    venue: props.venue,
-  };
-
-  return renderEmail({
-    locale: env.locale,
-    baseUrl: env.baseUrl,
-    subject: fill(e.reminder.subject, values),
-    preheader: fill(e.reminder.preheader, values),
-    eyebrow: e.reminder.eyebrow,
-    headline: e.reminder.headline,
-    lede: fill(e.reminder.lede, values),
-    rows: [
-      whenRow(env, props),
-      whereRow(env, props),
-      ...(props.places ? [playersRow(env, props.places)] : []),
-    ],
-    cta: { href: props.gameUrl, label: e.common.seeLineup },
-    rule: cancelRule(env),
     smallPrint: plainSmallPrint(env),
     footer: e.common.footerBooked,
   });

@@ -418,7 +418,18 @@ test("expiry and cancellation write their own events too", async () => {
 });
 
 test.describe("cron idempotency", () => {
-  const routes = ["nudge", "expiry", "reminder"] as const;
+  // ~~"reminder"~~ — the day-before email is gone (2026-12-01).
+  const routes = ["nudge", "expiry", "pass-expiry"] as const;
+
+  test("there is no day-before reminder to run", async ({ request }) => {
+    // Act
+    const reminder = await request.get("/api/cron/reminder", {
+      headers: { authorization: `Bearer ${CRON_SECRET}` },
+    });
+
+    // Assert
+    expect(reminder.status()).toBe(404);
+  });
 
   test("every cron route rejects a request without the shared secret", async ({ request }) => {
     for (const route of routes) {
@@ -433,8 +444,8 @@ test.describe("cron idempotency", () => {
   });
 
   test("a double run produces no duplicate events", async ({ request }) => {
-    // A game inside both the nudge (12h) and reminder (24h) windows, with a
-    // waiting player so the nudge has its scarcity justification.
+    // A game inside the nudge (12h) window, with a waiting player so the
+    // nudge has its scarcity justification.
     const game = await createScratchGame({ capacity: 2, hoursFromNow: 6 });
     const admin = serviceClient();
 
@@ -477,7 +488,7 @@ test.describe("cron idempotency", () => {
 
       // The second sweep, immediately. Vercel Cron retries, and a retry that
       // re-sends every nudge is worse than one that misses a sweep: the guard
-      // is a stamp on the row (`nudge_sent_at`, `reminder_sent_at`), checked
+      // is a stamp on the row (`nudge_sent_at`, `expiry_notified_at`), checked
       // and set inside the RPC rather than in the route.
       for (const route of routes) {
         const second = await request.get(`/api/cron/${route}`, {
