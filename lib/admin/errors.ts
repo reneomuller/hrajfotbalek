@@ -57,6 +57,9 @@ const CODES: Array<[string, string]> = [
   ["PITCH_COST_OUT_OF_RANGE", strings.admin.pitchCostOutOfRange],
   ["INVALID_PITCH_SEASON", strings.admin.pitchSeasonInvalid],
   ["INVALID_GUEST_COUNT", strings.admin.guestsInvalid],
+  // Round 43 — bots and the weekly game.
+  ["INVALID_BOT_COUNT", strings.admin.botsInvalid],
+  ["INVALID_RECURRING", strings.admin.recurringInvalid],
   /*
    * Round 33, item 1. `admin_set_display_name` raises these rather than letting
    * the CHECK and the unique index surface — an admin reading

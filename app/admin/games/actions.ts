@@ -1,12 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
 import { appCapabilities } from "@/lib/db/capabilities";
 import { parseGameForm, type GameFormValues } from "@/lib/admin/gameForm";
 import type { TransitionState } from "@/lib/admin/actionState";
 import { toAdminErrorMessage } from "@/lib/admin/errors";
+import { RECURRING_DEFAULT_COOKIE, RECURRING_DEFAULT_COOKIE_MAX_AGE } from "@/lib/admin/recurringCookie";
 import { getGameOrganizer, organizerNicknameFor } from "@/lib/admin/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/clients";
 
@@ -246,6 +248,40 @@ export async function createGameAction(
     };
   }
 
+  /*
+   * A WEEKLY GAME (round 43), after publishing: the copies are published on
+   * insert, so the original must be too, or the series would start with a
+   * draft followed by live games. Ticking it once is remembered in a cookie —
+   * written HERE, in a Server Action, which is the only place a cookie may be
+   * set (`pendingPurchaseCookie.ts`) — and never cleared by an untick.
+   */
+  if (capabilities.recurringGames && values.recurring) {
+    const { error: recurringError } = await supabase.rpc("set_game_recurring", {
+      p_game_id: newGameId,
+      p_recurring: true,
+    });
+    if (recurringError) {
+      console.error("set_game_recurring failed", recurringError.message);
+    }
+    (await cookies()).set(RECURRING_DEFAULT_COOKIE, "1", {
+      maxAge: RECURRING_DEFAULT_COOKIE_MAX_AGE,
+      path: "/admin",
+      sameSite: "lax",
+      httpOnly: true,
+    });
+  }
+
+  // Bots on the new game (round 43). The RPC clamps to the three-spot rule.
+  if (capabilities.gameBots && values.bots > 0) {
+    const { error: botsError } = await supabase.rpc("set_game_bots", {
+      p_game_id: newGameId,
+      p_count: values.bots,
+    });
+    if (botsError) {
+      console.error("set_game_bots failed", botsError.message);
+    }
+  }
+
   revalidatePath("/admin/games");
   revalidatePath("/games");
   revalidatePath("/");
@@ -423,6 +459,19 @@ export async function updateGameAction(
     });
     if (languageError) {
       console.error("set_game_language failed", languageError.message);
+    }
+  }
+
+  // A weekly game (round 43): the series' flag, written on every game in it.
+  // Off on a one-off is a no-op inside the RPC, so saving an unticked form
+  // never gives a game a series.
+  if (capabilities.recurringGames) {
+    const { error: recurringError } = await supabase.rpc("set_game_recurring", {
+      p_game_id: gameId,
+      p_recurring: values.recurring,
+    });
+    if (recurringError) {
+      console.error("set_game_recurring failed", recurringError.message);
     }
   }
 

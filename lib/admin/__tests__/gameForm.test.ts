@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BOTS_MAX,
   DURATION_DEFAULT,
   DURATION_MAX,
   DURATION_MIN,
@@ -342,6 +343,8 @@ describe("parseGameForm", () => {
       durationMinutes: 75,
       allowedSkillLevels: null,
       subsPerTeam: 3,
+      recurring: false,
+      bots: 0,
     });
   });
 
@@ -540,5 +543,55 @@ describe("parseGameForm — indoor or outdoor", () => {
 
     // Assert
     expect(result.ok && result.values.indoor).toBeNull();
+  });
+});
+
+/*
+ * ROUND 43 — a weekly game and bots on a new game. Both are read the way the
+ * database will see them: a checkbox posts "on" or nothing, and nothing is the
+ * one-off; the bots selector posts a whole number the RPC then clamps.
+ */
+describe("parseGameForm — weekly game and bots (round 43)", () => {
+  it("reads an unticked or absent Weekly box as a one-off", () => {
+    // Arrange / Act
+    const result = parseGameForm(form(VALID));
+
+    // Assert
+    expect(result.ok && result.values.recurring).toBe(false);
+  });
+
+  it("reads a ticked Weekly box", () => {
+    // Arrange / Act
+    const result = parseGameForm(form({ ...VALID, recurring: "on" }));
+
+    // Assert
+    expect(result.ok && result.values.recurring).toBe(true);
+  });
+
+  it("defaults bots to none when the field is absent", () => {
+    // Arrange / Act
+    const result = parseGameForm(form(VALID));
+
+    // Assert
+    expect(result.ok && result.values.bots).toBe(0);
+  });
+
+  it("reads a whole number of bots", () => {
+    // Arrange / Act
+    const result = parseGameForm(form({ ...VALID, bots: "4" }));
+
+    // Assert
+    expect(result.ok && result.values.bots).toBe(4);
+  });
+
+  it("refuses a number of bots that is not a whole number in range", () => {
+    // Arrange / Act
+    const fraction = parseGameForm(form({ ...VALID, bots: "2.5" }));
+    const tooMany = parseGameForm(form({ ...VALID, bots: String(BOTS_MAX + 1) }));
+
+    // Assert
+    expect(fraction.ok).toBe(false);
+    expect(!fraction.ok && fraction.fieldErrors.bots).toBe(strings.admin.botsInvalid);
+    expect(tooMany.ok).toBe(false);
   });
 });

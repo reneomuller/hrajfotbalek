@@ -6,6 +6,7 @@ import { ConfirmPaymentRow } from "@/components/admin/ConfirmPaymentRow";
 import { DeleteControl } from "@/components/admin/DeleteControl";
 import { ExportCsvLink } from "@/components/admin/ExportCsvLink";
 import { GameForm } from "@/components/admin/GameForm";
+import { BotControl } from "@/components/admin/BotControl";
 import { GuestControl } from "@/components/admin/GuestControl";
 import { NotifyForm } from "@/components/admin/NotifyForm";
 import { StoryDownloadLink } from "@/components/admin/StoryDownloadLink";
@@ -26,6 +27,7 @@ import { seatBarFromHolders, seatGrid, seatHolders } from "@/lib/admin/games/sea
 import { gameTabOf, gamesListHref } from "@/lib/admin/games/tabs";
 import { DEFAULT_GAME_SORT } from "@/lib/admin/gameSort";
 import {
+  countGameBots,
   activeBookings,
   availableTransitions,
   getAdminGame,
@@ -93,12 +95,13 @@ export default async function AdminGamePage({
     appCapabilities(),
     game.status === "cancelled" ? getCancelReasons([game.id]) : Promise.resolve(new Map<string, string>()),
   ]);
-  const [organizerPlayers, money, reviews] = await Promise.all([
+  const [organizerPlayers, money, reviews, botCount] = await Promise.all([
     // Whoever runs the game now stays in the dropdown even if their organizer
     // status has since been taken away.
     listOrganizerCandidates(organizer?.organizer_player_id ?? null),
     capabilities.pitchCosts ? getGameMoney(game.id) : Promise.resolve<GameMoney | null>(null),
     capabilities.gameReviews ? getGameReviews(game.id) : Promise.resolve<GameReviews | null>(null),
+    capabilities.gameBots ? countGameBots(game.id) : Promise.resolve(0),
   ]);
 
   const venueRow = venues.find((venue) => venue.id === game.venue_id) ?? null;
@@ -299,6 +302,26 @@ export default async function AdminGamePage({
             />
           </section>
         )}
+
+        {/*
+          BOTS, BY HAND (round 43): + and − beside the count. The room is
+          what the three-spot rule leaves — `bot_min_free_seats()` restated
+          as `policy.bots.minFreeSeats` — so "add" greys out instead of the
+          RPC clamping a press to nothing.
+        */}
+        {canEdit && capabilities.gameBots && (
+          <section data-testid="bots-section" className="mt-5 border-t border-hairline pt-4">
+            <h3 className="m-0 text-[10px] font-normal uppercase tracking-eyebrow text-volt-dim">
+              {strings.admin.botsTitle}
+            </h3>
+            <p className="mt-2 max-w-[520px] text-[12px] leading-relaxed text-muted">{strings.admin.botsLede}</p>
+            <BotControl
+              gameId={game.id}
+              count={botCount}
+              room={Math.max(0, game.capacity - policy.bots.minFreeSeats - seatsTakenNow - botCount)}
+            />
+          </section>
+        )}
       </Panel>
 
       {/*
@@ -397,9 +420,10 @@ export default async function AdminGamePage({
               organizer={organizer}
               defaultOrganizerName={admin.nickname}
               canSetLanguage={capabilities.gameLanguage}
-          canSetIndoor={capabilities.gameIndoor}
+              canSetIndoor={capabilities.gameIndoor}
               canSetTelegram={capabilities.organizerTelegram}
               organizerPlayers={capabilities.organizerPlayer ? organizerPlayers : undefined}
+              canSetRecurring={capabilities.recurringGames}
             />
           </Panel>
         </div>

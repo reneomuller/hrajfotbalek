@@ -163,7 +163,9 @@ export type EventType =
   | "site_setting_changed"
   // Phase 20a (migration 32). Written by the sweep, alongside the compensating
   // negative ledger row.
-  | "credit_expired";
+  | "credit_expired"
+  // Round 43 — an admin set the bots on a game, or a real seat trimmed them.
+  | "game_bots_changed";
 
 /**
  * Return contract of create_booking / admin_create_booking (SQL composite
@@ -491,6 +493,13 @@ export interface Database {
            * for the reason `language` is below: absent on production until then.
            */
           indoor?: boolean | null;
+          /**
+           * Round 43 — the weekly series this game belongs to (the first game's
+           * own id) and whether it continues. Optional until migration
+           * `20261207100000` lands; absent reads as a one-off.
+           */
+          series_id?: string | null;
+          recurring?: boolean;
           /** Organizer logistics, ≤500 chars. */
           notes: string | null;
           city: string;
@@ -738,6 +747,29 @@ export interface Database {
           updated_at: string;
         };
         /** Written by `submit_game_review` and `dismiss_game_review` only. */
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+
+      /**
+       * Round 43 — fictional players placed on a game by hand. Service role
+       * only: no anon or authenticated grant, so a bot is never enumerable
+       * through the API. The roster view and the profile RPC project it.
+       */
+      game_bots: {
+        Row: {
+          id: string;
+          game_id: string;
+          nickname: string;
+          country: string | null;
+          positions: string[];
+          games_played: number;
+          hours: number;
+          players_met: number;
+          created_at: string;
+        };
+        /** Written by `set_game_bots` only. */
         Insert: never;
         Update: never;
         Relationships: [];
@@ -1075,6 +1107,12 @@ export interface Database {
       game_economics: { Args: { p_game_ids: string[] }; Returns: GameEconomicsRow[] };
       /** 2026-11-16 — indoor (true) or outdoor (false); null clears. Admin only. */
       set_game_indoor: { Args: { p_game_id: string; p_indoor: boolean | null }; Returns: boolean | null };
+      /** Round 43 — make a game weekly (returns the copies created now) or stop its series. Admin only. */
+      set_game_recurring: { Args: { p_game_id: string; p_recurring: boolean }; Returns: number };
+      /** Round 43 — create next week's copy of every recurring series within the players' view. Admin or service role. */
+      extend_recurring_games: { Args: Record<string, never>; Returns: number };
+      /** Round 43 — the TARGET number of bots on a game, clamped to leave the last three spots; returns what it holds. Admin only. */
+      set_game_bots: { Args: { p_game_id: string; p_count: number }; Returns: number };
       /** Round 42 — a venue's address line; empty clears it. Admin only. */
       set_venue_address: { Args: { p_venue_id: string; p_address: string | null }; Returns: string | null };
       /** Round 42 — make a player an organizer, or take it away. Admin only. */

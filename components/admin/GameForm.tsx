@@ -54,6 +54,9 @@ const ERROR = "mt-1 text-[12px] text-volt";
 const GROUP = "min-w-0 rounded-card bg-surface p-4";
 const LEGEND = "float-left mb-3 w-full text-[10px] uppercase tracking-eyebrow text-volt-dim";
 const hub = strings.admin.gamesHub;
+// Round 43 — how many bots a new game may start with. The RPC clamps to the
+// three-spot rule; this only bounds the selector.
+const BOT_CHOICES = Array.from({ length: 11 }, (_, n) => n);
 
 /**
  * Create/edit form for a game.
@@ -89,6 +92,9 @@ export function GameForm({
   canSetTelegram = false,
   organizerPlayers,
   defaultOrganizerPlayerId,
+  canSetRecurring = false,
+  defaultRecurring = false,
+  canAddBots = false,
 }: {
   action: (state: AdminActionState, formData: FormData) => Promise<AdminActionState>;
   venues: VenueRow[];
@@ -121,6 +127,8 @@ export function GameForm({
     pitch_name: string | null;
     /** Round 18 item 2 — absent on a database without the migration. */
     language?: unknown;
+    /** Round 43 — absent before `20261207100000`; absent reads as a one-off. */
+    recurring?: boolean;
   };
   /**
    * The stored contact when editing. Read server-side with the service-role
@@ -152,6 +160,12 @@ export function GameForm({
   organizerPlayers?: { id: string; nickname: string; phone: string | null }[];
   /** The creating admin's player id — the picker's default on a new game. */
   defaultOrganizerPlayerId?: string;
+  /** Round 43 — the Weekly box renders only once the migration has landed. */
+  canSetRecurring?: boolean;
+  /** Round 43 — the box's starting state on a NEW game: the remembered tick. */
+  defaultRecurring?: boolean;
+  /** Round 43 — the bots selector on a NEW game, once `game_bots` exists. */
+  canAddBots?: boolean;
   /*
    * ~~`initialVenueChoice`, which pre-selected "new" for the dashboard's
    * `+ Add venue`.~~ REMOVED (round 14, item 2): there is no "new" option any
@@ -213,6 +227,10 @@ export function GameForm({
     organizer?.organizer_telegram ?? "",
   );
   const [notes, setNotes] = useState(game?.notes ?? "");
+  // Round 43 — editing shows the series' flag; a new game starts on the
+  // remembered default (ticked once, ticked by default).
+  const [recurring, setRecurring] = useState<boolean>(game ? Boolean(game.recurring) : defaultRecurring);
+  const [bots, setBots] = useState("0");
 
   const [organizerName, setOrganizerName] = useState(
     organizer?.organizer_name ?? defaultOrganizerName ?? "",
@@ -346,6 +364,32 @@ export function GameForm({
               />
               {errors.startsAt && <p className={ERROR}>{errors.startsAt}</p>}
             </div>
+
+            {/*
+              A WEEKLY GAME (round 43), beside the kick-off it repeats. A
+              controlled checkbox like the skill levels: React resets an
+              uncontrolled form after the action returns.
+            */}
+            {canSetRecurring && (
+              <div className="min-w-0 sm:col-span-2">
+                <label className="flex cursor-pointer items-start gap-3" htmlFor="recurring">
+                  <input
+                    id="recurring"
+                    name="recurring"
+                    type="checkbox"
+                    data-testid="game-recurring"
+                    className="mt-[3px] h-4 w-4 shrink-0 accent-volt"
+                    checked={recurring}
+                    onChange={(event) => setRecurring(event.target.checked)}
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-body font-bold text-white">{strings.admin.recurringLabel}</span>
+                    <span className={HINT}>{strings.admin.recurringHint}</span>
+                  </span>
+                </label>
+                {errors.recurring && <p className={ERROR}>{errors.recurring}</p>}
+              </div>
+            )}
           </div>
         </fieldset>
 
@@ -428,6 +472,34 @@ export function GameForm({
               <p className={HINT}>{strings.admin.subsHint}</p>
               {errors.subsPerTeam && <p className={ERROR}>{errors.subsPerTeam}</p>}
             </div>
+
+            {/*
+              BOTS ON A NEW GAME (round 43). Create only: on an existing game
+              the roster's own stepper adds and removes them one at a time.
+            */}
+            {canAddBots && !isEdit && (
+              <div className="min-w-0">
+                <label className={LABEL} htmlFor="bots">
+                  {strings.admin.botsFieldLabel}
+                </label>
+                <select
+                  id="bots"
+                  name="bots"
+                  data-testid="game-bots"
+                  className={FIELD}
+                  value={bots}
+                  onChange={(event) => setBots(event.target.value)}
+                >
+                  {BOT_CHOICES.map((n) => (
+                    <option key={n} value={String(n)}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+                <p className={HINT}>{strings.admin.botsFieldHint}</p>
+                {errors.bots && <p className={ERROR}>{errors.bots}</p>}
+              </div>
+            )}
           </div>
         </fieldset>
 

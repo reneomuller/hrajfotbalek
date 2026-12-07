@@ -770,3 +770,19 @@ export async function listPaymentsNeedingAttention(): Promise<PaymentAttentionRo
     stripeSessionId: row.stripe_session_id,
   }));
 }
+
+/**
+ * Bots on a game (round 43), through the service role — the table has no
+ * anon or authenticated grant on purpose. Zero when the table is not there yet
+ * (before `20261207110000` lands): the caller gates the control on
+ * `app_capabilities().gameBots`, and a missing table must not blank the page.
+ */
+export async function countGameBots(gameId: string): Promise<number> {
+  const service = createServiceRoleSupabaseClient();
+  const { count, error } = await service
+    .from("game_bots")
+    .select("id", { count: "exact", head: true })
+    .eq("game_id", gameId);
+  if (error) return 0;
+  return count ?? 0;
+}

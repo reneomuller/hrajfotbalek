@@ -120,6 +120,15 @@ export function GameRow({
             {game.activeCount}/{game.capacity}
           </span>
           <StatusChip status={game.status} testId="admin-game-status" />
+          {/* Round 43 — a game that copies itself every week. */}
+          {game.recurring && (
+            <span
+              data-testid="admin-game-weekly"
+              className="text-[10px] uppercase tracking-eyebrow text-volt-dim"
+            >
+              {strings.admin.recurringSeries}
+            </span>
+          )}
         </span>
 
         {(showBar || lines.length > 0) && (

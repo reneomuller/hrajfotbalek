@@ -138,6 +138,21 @@ export const policy = {
     visibleDays: 8,
   },
 
+  /**
+   * BOTS NEVER TAKE THE LAST SPOTS (round 43, the owner: "there should only
+   * be bots up until 3 spots are remaining"). `bot_min_free_seats()` in SQL is
+   * the authority — `set_game_bots` clamps to it and the trim triggers enforce
+   * it after every real seat is taken; this copy only lets the admin page
+   * disable "add" instead of letting the RPC clamp it to nothing.
+   *
+   * A weekly game's copies are created up to `recurring_horizon_days()`,
+   * which restates `schedule.visibleDays` above: next week's game exists from
+   * the moment it could be seen, and no earlier.
+   */
+  bots: {
+    minFreeSeats: 3,
+  },
+
   /*
    * ~~Pre-game reminder to everyone holding a confirmed spot.~~ GONE
    * (2026-12-01, the owner: "no day-before reminder is necessary"). The

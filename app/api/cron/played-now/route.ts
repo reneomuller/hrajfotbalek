@@ -27,8 +27,24 @@ export async function GET(request: Request) {
   const supabase = createServiceRoleSupabaseClient();
 
   const { data: capabilities } = await supabase.rpc("app_capabilities");
-  if (!(capabilities as Record<string, boolean> | null)?.playedSweep) {
+  const flags = (capabilities as Record<string, boolean> | null) ?? {};
+  if (!flags.playedSweep) {
     return NextResponse.json({ available: false, advanced: 0 });
+  }
+
+  /*
+   * ROUND 43 — WEEKLY GAMES. The same five-minute tick creates next week's
+   * copy of every recurring series the moment it comes within the players'
+   * eight-day view (`recurring_horizon_days()`); one cheap call, skipped until
+   * the migration lands. Its own failure is reported, not fatal: a sweep that
+   * could not extend a series must still mark finished games played.
+   */
+  let recurringCreated = 0;
+  let recurringError: string | null = null;
+  if (flags.recurringGames) {
+    const extended = await supabase.rpc("extend_recurring_games");
+    if (extended.error) recurringError = extended.error.message;
+    else recurringCreated = typeof extended.data === "number" ? extended.data : 0;
   }
 
   const { data, error } = await supabase.rpc("advance_played_games", {
@@ -37,5 +53,11 @@ export async function GET(request: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   const result = (data ?? {}) as { advanced?: number; settled?: number };
-  return NextResponse.json({ available: true, advanced: result.advanced ?? 0, settled: result.settled ?? 0 });
+  return NextResponse.json({
+    available: true,
+    advanced: result.advanced ?? 0,
+    settled: result.settled ?? 0,
+    recurringCreated,
+    ...(recurringError ? { recurringError } : {}),
+  });
 }

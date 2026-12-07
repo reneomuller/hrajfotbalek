@@ -2011,6 +2011,28 @@ export const strings = {
     guestsNone: "No guests on this game.",
     guestsNoRoom: "The pitch is full — there is no seat for another guest.",
     guestsInvalid: "That is not a number of guests.",
+    /*
+     * ROUND 43 — BOTS, BY HAND. Fictional players the admin places; the
+     * database never lets them into the last three spots and drops them when
+     * the game ends. Player surfaces never name them — a bot is a player there.
+     */
+    botsTitle: "Bots",
+    botsLede:
+      "Fictional players with their own profiles. They never take the last 3 spots — a real booking pushes one out — and they leave when the game ends.",
+    botsCount: "Bots on this game",
+    botsAdd: "Add a bot",
+    botsRemove: "Remove a bot",
+    botsSaved: "Bots updated",
+    botsNoRoom: "Bots leave the last 3 spots free — there is no room for another.",
+    botsInvalid: "That is not a number of bots.",
+    botsFieldLabel: "Bots",
+    botsFieldHint: "Fictional players to place on the game as it is created. Never into the last 3 spots.",
+    /* ROUND 43 — A WEEKLY GAME. */
+    recurringLabel: "Weekly game",
+    recurringHint:
+      "The same game every week at this time. Next week's copy is created the moment it comes into players' 8-day view. Untick on any game in the series to stop; games already created stay.",
+    recurringSeries: "Weekly",
+    recurringInvalid: "Weekly is on or off.",
     // Beside a name on the admin roster: "+2 guests". The booking is one row
     // with one attendance mark, because it is one decision.
     rosterParty: "+{n} guests",

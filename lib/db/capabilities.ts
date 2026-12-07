@@ -108,6 +108,10 @@ export interface AppCapabilities {
   gameIndoor: boolean;
   /** 2026-12-01 — `game_reviews` and its three functions: "how was the game?" after the final whistle. */
   gameReviews: boolean;
+  /** Round 43 — `games.series_id` / `set_game_recurring`: a weekly game copies itself into the players' view. */
+  recurringGames: boolean;
+  /** Round 43 — `game_bots` / `set_game_bots`: fictional players placed by hand, never into the last three spots. */
+  gameBots: boolean;
 }
 
 const NONE: AppCapabilities = {
@@ -133,6 +137,8 @@ const NONE: AppCapabilities = {
   dismissOneNotification: false,
   organizerPlayer: false,
   adminRemoveCreditChoice: false,
+  recurringGames: false,
+  gameBots: false,
   venueAddress: false,
   pitchCosts: false,
   gameIndoor: false,
@@ -204,6 +210,8 @@ const readCapabilities = stableRead(
       pitchCosts: read("pitchCosts"),
       gameIndoor: read("gameIndoor"),
       gameReviews: read("gameReviews"),
+      recurringGames: read("recurringGames"),
+      gameBots: read("gameBots"),
     };
   } catch {
     return NONE;

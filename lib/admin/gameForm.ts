@@ -142,7 +142,20 @@ export interface GameFormValues {
    */
   allowedSkillLevels: SkillLevel[] | null;
   subsPerTeam: number | null;
+  /**
+   * Round 43 — a weekly game. False when the box is unticked OR not offered
+   * (before `20261207100000` lands); the action only writes it when the
+   * capability says the column exists.
+   */
+  recurring: boolean;
+  /**
+   * Round 43 — bots to place on a NEW game (0 when the field is absent). The
+   * RPC clamps it to leave the last three spots free; the form only bounds it.
+   */
+  bots: number;
 }
+
+export const BOTS_MAX = 20;
 
 export type GameFormResult =
   | { ok: true; values: GameFormValues }
@@ -364,6 +377,23 @@ export function parseGameForm(form: FormData): GameFormResult {
   const allowedSkillLevels =
     deduped.length === 0 || deduped.length === SKILL_LEVELS.length ? null : deduped;
 
+  // --- a weekly game (round 43) -----------------------------------------------
+  // A checkbox posts "on" or nothing; nothing is the one-off.
+  const recurring = text(form, "recurring") === "on";
+
+  // --- bots on a new game (round 43) ------------------------------------------
+  // Absent means none; a typed value must be a whole number the RPC accepts.
+  const botsRaw = text(form, "bots");
+  let bots = 0;
+  if (botsRaw) {
+    const parsed = Number(botsRaw);
+    if (!Number.isInteger(parsed) || parsed < 0 || parsed > BOTS_MAX) {
+      fieldErrors.bots = strings.admin.botsInvalid;
+    } else {
+      bots = parsed;
+    }
+  }
+
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
 
   return {
@@ -389,6 +419,8 @@ export function parseGameForm(form: FormData): GameFormResult {
       durationMinutes,
       allowedSkillLevels,
       subsPerTeam,
+      recurring,
+      bots,
     },
   };
 }

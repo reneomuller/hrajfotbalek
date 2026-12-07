@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { GameForm } from "@/components/admin/GameForm";
 import { PageHeader } from "@/components/admin/ui/PageHeader";
@@ -7,6 +8,7 @@ import {
   listVenues,
 } from "@/lib/admin/queries";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
+import { RECURRING_DEFAULT_COOKIE, recurringDefaultFrom } from "@/lib/admin/recurringCookie";
 import { appCapabilities } from "@/lib/db/capabilities";
 import { strings } from "@/lib/strings";
 import { pickableVenues } from "@/lib/venues/archive";
@@ -48,12 +50,15 @@ export default async function NewGamePage({
   // The admin's own nickname pre-fills the organizer field (REQ-GAME-001).
   // `requireAdmin()` is already run by the admin layout; calling it here is how
   // the page gets the player row, not a second gate.
-  const [admin, venues, capabilities, organizerPlayers] = await Promise.all([
+  const [admin, venues, capabilities, organizerPlayers, cookieStore] = await Promise.all([
     requireAdmin(),
     listVenues(),
     appCapabilities(),
     listOrganizerCandidates(),
+    cookies(),
   ]);
+  // Round 43 — "the box stays ticked by default once it's ticked the first time".
+  const defaultRecurring = recurringDefaultFrom(cookieStore.get(RECURRING_DEFAULT_COOKIE)?.value);
 
   return (
     <>
@@ -98,6 +103,9 @@ export default async function NewGamePage({
           canSetTelegram={capabilities.organizerTelegram}
           organizerPlayers={capabilities.organizerPlayer ? organizerPlayers : undefined}
           defaultOrganizerPlayerId={admin.id}
+          canSetRecurring={capabilities.recurringGames}
+          defaultRecurring={defaultRecurring}
+          canAddBots={capabilities.gameBots}
         />
       </Panel>
     </>

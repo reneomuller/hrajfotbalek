@@ -996,8 +996,82 @@ node scripts/apply-migration.mjs \
   supabase/migrations/20261201100000_game_reviews.sql --production
 ```
 
+**OUTSTANDING — round 43's two (2026-12-07), the owner applies them (he asked for
+the instructions so he can "do the supabase and other stuff").** Both additive,
+idempotent, NOT deploy-first, order-free against each other (each probes the
+other's flag), applied twice against a clean `db reset` and drilled
+(`recurring_games.sql`, `game_bots.sql`; 64/64 suites). Each restates
+`app_capabilities()` as the 39 flags live on 2026-12-01, every one PROBED
+(`gameReviews` by its table), plus the other file's flag probed and its own —
+41 with both. The deploy is safe without either: the Weekly box, the Bots
+selector and the − count + stepper wait for `recurringGames` / `gameBots`, and
+the cron skips the extension call.
+
+```
+node scripts/apply-migration.mjs \
+  supabase/migrations/20261207100000_recurring_games.sql --production
+node scripts/apply-migration.mjs \
+  supabase/migrations/20261207110000_game_bots.sql --production
+```
+
+The first adds `games.series_id` / `games.recurring`, `set_game_recurring`,
+`extend_recurring_games` (the five-minute cron calls it) and the internal
+`extend_recurring_series`, which inserts next week's copy — PUBLISHED, with a
+`game_published` event on the `recurring` rail — while it is within
+`recurring_horizon_days()` (8, `policy.schedule.visibleDays`). The second adds
+`game_bots` (no anon or authenticated grant; the service role reads it),
+`set_game_bots`, the internal `trim_game_bots` and its two triggers, widens the
+event catalog by `game_bots_changed` (READ from the live constraint), and
+recreates `game_roster_public` with a fourth branch and `public_player_profile`
+with a bot fallback.
+
 When a UI failure looks inexplicable and the code reads correctly, check this
 list before debugging the component.
+
+## Bots are a display layer; the database never counts one as a seat
+
+**Round 43.** `game_seats_taken()` counts REAL seats — bookings and house
+guests — exactly as before, and every decision (capacity, fullness, the
+waitlist, the admin's fill rate and finances, the checkout's own seat check)
+rests on it. A bot exists only in `game_bots` and reaches the player through
+`game_roster_public`'s fourth branch and `public_player_profile`'s fallback.
+So the public count (seats + bots) and the admin's count (seats) DIFFER by
+design, and a bot can never make a game full or block a booking.
+
+The three-spot rule is enforced AFTER THE FACT, by triggers: `trim_game_bots`
+runs after every booking insert or status/guest change and every
+capacity/guest/status change on the game, and `set_game_bots` clamps what it
+adds. Patching the capacity check inside `create_booking_internal`,
+`set_game_guests` and `set_game_capacity` would have been three text
+substitutions into functions that have each been substituted before — the
+round-35-v5 "it landed in a function nothing calls" family. A trigger fires
+whatever path took the seat.
+
+**A bot's nickname is in the players' own format and unique against every
+player and bot**, so it is never a tell and `/player/<nickname>` resolves
+without a second route. The one gap: `complete_signup` checks uniqueness
+against `players` only, so a newcomer CAN take a live bot's name — the profile
+then answers to the real player first and the bot's roster link opens that
+profile until the bot leaves with its game. Days, not a trap worth a signup
+refusal; noted so the next session does not rediscover it.
+
+**And a suite that reads a service-only table while acting as anon fails on
+its own fixture, not on the product.** `game_bots.sql`'s profile assertion
+read `game_bots` directly as a signed-out visitor; copy the facts into a temp
+table (granted to anon) BEFORE switching roles.
+
+## A weekly copy exists from the moment it could be seen, and no earlier
+
+**Round 43.** `extend_recurring_series` takes the LATEST game of a series as
+the template and inserts the next weekly occurrence only while it starts
+before `now() + recurring_horizon_days()` — eight days, the players' view. So
+a series never schedules months out, a game twelve hours away gets its copy at
+once and a game tomorrow at 20:00 does NOT (its next week is 8 days and 4 hours
+away — the suite's first fixture said "tomorrow" and created nothing). Weeks
+already gone are skipped, never back-filled. The flag is stored on every game
+of the series so that unticking it on ANY of them stops it. The five-minute
+cron carries the extension (`/api/cron/played-now`), reported as
+`recurringCreated` and never fatal to the sweep.
 
 ## A modal must be portalled, or the nav pill eats it
 

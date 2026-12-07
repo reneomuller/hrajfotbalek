@@ -2,6 +2,7 @@ import { parseGameRef } from "@/lib/games/link";
 import { canOfferCancel, isCancellationRefundable } from "@/lib/booking/badges";
 import { isWithinVisibleDays } from "@/lib/games/days";
 import { hasFinished, isInProgress, LONGEST_GAME_MINUTES } from "@/lib/games/duration";
+import { appCapabilities } from "@/lib/db/capabilities";
 import { policy } from "@/lib/policy";
 import { refundCutoffHours } from "@/lib/policy/refundCutoff";
 import {
@@ -627,9 +628,27 @@ export async function getRosterCountries(nicknames: readonly string[]): Promise<
     .not("country", "is", null);
 
   if (error || !data) return new Map();
-  return new Map(
+  const countries = new Map(
     data.flatMap((row) => (row.country ? [[row.nickname, row.country] as [string, string]] : [])),
   );
+
+  /*
+   * ROUND 43 — a bot carries a flag like anyone else. Its own query, gated on
+   * the capability: a select on a table production does not have yet would
+   * error, and this function answers an error with an empty map — which would
+   * silently take every REAL player's flag off the lineup.
+   */
+  if ((await appCapabilities()).gameBots) {
+    const bots = await service
+      .from("game_bots")
+      .select("nickname, country")
+      .in("nickname", names)
+      .not("country", "is", null);
+    for (const row of bots.data ?? []) {
+      if (row.country && !countries.has(row.nickname)) countries.set(row.nickname, row.country);
+    }
+  }
+  return countries;
 }
 
 /**
