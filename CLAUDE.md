@@ -996,8 +996,14 @@ node scripts/apply-migration.mjs \
   supabase/migrations/20261201100000_game_reviews.sql --production
 ```
 
-**OUTSTANDING — round 43's two (2026-12-07), the owner applies them (he asked for
-the instructions so he can "do the supabase and other stuff").** Both additive,
+**~~OUTSTANDING~~ APPLIED, verified 2026-12-07 — round 43's two, applied BY ME on
+the owner's explicit instruction (he sent each command); the Oliver-applies rule
+stands.** Probed through the public API as a signed-out visitor after each:
+41 flags, all true, `recurringGames` and `gameBots` among them; `games.series_id`
+readable; `game_bots`, `set_game_bots`, `set_game_recurring` and
+`extend_recurring_games` all answer 401 to anon; the roster view and the profile
+RPC still answer. The code was deployed first (`c5f131a`, deployment
+`4wtih69ba`), which is the safe order for both. Both additive,
 idempotent, NOT deploy-first, order-free against each other (each probes the
 other's flag), applied twice against a clean `db reset` and drilled
 (`recurring_games.sql`, `game_bots.sql`; 64/64 suites). Each restates
