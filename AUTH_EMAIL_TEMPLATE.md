@@ -30,6 +30,21 @@ Paste each into Authentication → Emails:
 | **Confirm signup** | `confirm_signup.html` | `confirm_signup.subject.txt` |
 | **Change email address** | `email_change.html` | `email_change.subject.txt` |
 
+**Or push them without the dashboard (2026-12-07).** With the CLI logged in
+(`npx supabase login`), one command compares and one writes, through the
+Management API, touching only the six subject/body fields:
+
+```
+SUPABASE_ACCESS_TOKEN="$(security find-generic-password -s "Supabase CLI" -w)" \
+  node scripts/push-auth-templates.mjs --check
+SUPABASE_ACCESS_TOKEN="$(security find-generic-password -s "Supabase CLI" -w)" \
+  node scripts/push-auth-templates.mjs --push
+```
+
+`--push` reads everything back and reports VERIFIED only when the live text
+equals the files. It is not `supabase config push`, which would send the whole
+LOCAL `config.toml` — Site URL included — to production.
+
 **One template, four languages.** Each file opens with a Go-template switch on
 the account's own metadata (`.Data`): the email language chosen at signup or on
 the account page, else the language the terms were read in, else English —
