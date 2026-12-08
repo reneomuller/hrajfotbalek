@@ -32,9 +32,12 @@ export const cs: StringsOverlay = {
       "Pickup fotbal v Praze, kdykoli a kdekoli. Vyber si zápas, zaber si místo online a přijď hrát — bez týmu, bez závazků. Nové hry každý týden.",
     shareTagline: "Pickup fotbal v Praze",
     passTitle: "Game Pass",
-    passDescription: "Objev Game Pass a získej výhodnější nabídku",
-    gamesDescription: "Najdi si zápas a přijď si zahrát",
-    loginDescription: "Přihlas se",
+    passDescription:
+      "Game Pass: kup Kredity v balíčku a plať za zápas míň. Jeden Kredit je jedno místo v libovolném zápase, platí 60 dní a při včasném zrušení se vrací.",
+    gamesDescription:
+      "Všechny nadcházející zápasy v Praze na jednom místě: den, hřiště, výkop a volná místa. Vyber si zápas a zaber si místo online během minuty.",
+    loginDescription:
+      "Přihlas se do Hraj Fotbal jednorázovým kódem nebo odkazem z e-mailu, bez hesla. Tvoje rezervace, Kredity a profil na tebe čekají.",
   },
 
   nav: {

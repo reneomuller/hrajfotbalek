@@ -32,9 +32,18 @@ export const strings = {
      * "Game Pass" in every language — the owner's name for the pass page in search.
      */
     passTitle: "Game Pass",
-    passDescription: "Explore Game Pass and get a better deal",
-    gamesDescription: "Find a game and come play",
-    loginDescription: "Sign in",
+    /*
+     * FULL LINES, NOT LABELS (2026-12-08). "Sign in" was too short to be a
+     * snippet, so Google took the first text on the page instead — the cookie
+     * banner — and all three sub-links read "Používáme cookies…". A line of
+     * 100–160 characters is what Google shows as written.
+     */
+    passDescription:
+      "Game Pass: buy Credits in a bundle and pay less per game. One Credit is one place in any game, valid 60 days, returned if you cancel in time.",
+    gamesDescription:
+      "Every upcoming pickup game in Prague in one list: day, venue, kick-off and spots left. Pick one and book your place online in a minute.",
+    loginDescription:
+      "Sign in to Hraj Fotbal with a one-time code or link sent to your email, no password to remember. Your bookings, Credits and profile are waiting.",
   },
 
   brand: {

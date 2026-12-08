@@ -129,6 +129,9 @@ export function CookieConsent() {
       aria-labelledby={titleId}
       data-testid="cookie-consent"
       data-layer={layer}
+      // Never a search snippet (2026-12-08): Google took this banner's first
+      // line as the text under every sub-link in the result.
+      data-nosnippet=""
       className="fixed inset-x-0 bottom-0 z-[60] max-h-[85vh] overflow-y-auto border-t border-hairline bg-surface p-gutter pb-[max(theme(spacing.gutter),env(safe-area-inset-bottom))] shadow-lift"
     >
       <div className="mx-auto flex max-w-shell flex-col gap-4">
