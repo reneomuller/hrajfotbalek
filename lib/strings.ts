@@ -33,17 +33,16 @@ export const strings = {
      */
     passTitle: "Game Pass",
     /*
-     * FULL LINES, NOT LABELS (2026-12-08). "Sign in" was too short to be a
-     * snippet, so Google took the first text on the page instead — the cookie
-     * banner — and all three sub-links read "Používáme cookies…". A line of
-     * 100–160 characters is what Google shows as written.
+     * THE OWNER'S SHORT LINES STAND (2026-12-08, "we already discussed before
+     * what should be written there.. the short ones"). A full-sentence version
+     * shipped for a day and was reverted on his ruling. Known cost: Google
+     * seldom shows a line this short and builds its own from the page's text
+     * — which is why the cookie banner and the header nav carry
+     * `data-nosnippet`, so what it builds comes from the page's own content.
      */
-    passDescription:
-      "Game Pass: buy Credits in a bundle and pay less per game. One Credit is one place in any game, valid 60 days, returned if you cancel in time.",
-    gamesDescription:
-      "Every upcoming pickup game in Prague in one list: day, venue, kick-off and spots left. Pick one and book your place online in a minute.",
-    loginDescription:
-      "Sign in to Hraj Fotbal with a one-time code or link sent to your email, no password to remember. Your bookings, Credits and profile are waiting.",
+    passDescription: "Explore Game Pass and get a better deal",
+    gamesDescription: "Find a game and come play",
+    loginDescription: "Sign in",
   },
 
   brand: {

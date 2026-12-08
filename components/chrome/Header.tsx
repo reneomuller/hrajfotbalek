@@ -97,6 +97,9 @@ export async function Header({
   return (
     <header
       data-testid="site-header"
+      // Never a search snippet (2026-12-08): with the owner's short page lines,
+      // Google builds its own from the page's text, and the nav is first.
+      data-nosnippet=""
       className="fixed inset-x-0 top-0 z-30 border-b border-hairline bg-ink/[.86] backdrop-blur-md"
     >
       {/*

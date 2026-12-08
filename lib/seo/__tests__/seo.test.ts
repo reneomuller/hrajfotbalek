@@ -133,20 +133,20 @@ describe("the sub-links' titles and lines", () => {
     expect(meta.passTitle).toBe("Game Pass");
   });
 
-  /*
-   * FULL LINES (2026-12-08). "Přihlas se" was too short to serve as a
-   * snippet, so Google showed the cookie banner under all three sub-links.
-   * Every locale's three lines are held to the same band as the home page's.
-   */
-  it.each(["en", "cs", "ru", "uk"] as const)("each sub-link line is long enough to be shown as written (%s)", (locale) => {
+  // The owner's own short lines (ruled again 2026-12-08, after a full-sentence
+  // version shipped for a day): exact, so nobody "improves" them.
+  it("are the owner's words in Czech", () => {
     // Act
-    const { meta } = resolveStrings(locale);
+    const { meta } = resolveStrings("cs");
 
     // Assert
-    for (const line of [meta.passDescription, meta.gamesDescription, meta.loginDescription]) {
-      expect(line.length).toBeGreaterThanOrEqual(100);
-      expect(line.length).toBeLessThanOrEqual(160);
-    }
+    expect(meta.passDescription).toBe("Objev Game Pass a získej výhodnější nabídku");
+    expect(meta.gamesDescription).toBe("Najdi si zápas a přijď si zahrát");
+    expect(meta.loginDescription).toBe("Přihlas se");
+  });
+
+  it("explore, in English", () => {
+    expect(resolveStrings("en").meta.passDescription).toBe("Explore Game Pass and get a better deal");
   });
 });
 
