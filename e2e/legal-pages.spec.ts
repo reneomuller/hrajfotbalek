@@ -113,7 +113,7 @@ test("the footer carries the four legal links and no operator block", async ({ p
   await expect(footer).not.toContainText("Provozovatel");
   await expect(footer).not.toContainText("Česká obchodní inspekce");
   await expect(footer).not.toContainText("support@hrajfotbal.com");
-  await expect(footer).toContainText("© Playllu");
+  await expect(footer).toContainText("© Playllu s.r.o.");
   await expect(footer).not.toContainText(/hrajsport/i);
 });
 

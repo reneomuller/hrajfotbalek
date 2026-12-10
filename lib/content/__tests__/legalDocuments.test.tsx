@@ -68,6 +68,10 @@ function withPublishedEdits(text: string): string {
   return text
     .replaceAll("[●] 2026", "19. 10. 2026")
     .replaceAll(", telefon [●]", "")
+    // 2026-12-10: the s.r.o. variant's register blanks, from the public register.
+    .replaceAll("IČ: [●]", "IČ: 30294851")
+    .replaceAll("se sídlem [●]", "se sídlem Benešovská 1973/20, Vinohrady, 101 00 Praha 10")
+    .replaceAll("vložka [●]", "vložka 460573")
     // Owner, 2026-10-26: playllu.com receives no mail; the contact is Seznam's.
     .replaceAll("info@playllu.com", "support@hrajfotbal.com");
 }
@@ -111,6 +115,28 @@ describe("the published legal documents", () => {
     // Assert
     expect(text).not.toContain("[●]");
     expect(text).toContain("19. 10. 2026");
+  });
+
+  /*
+   * THE OPERATOR IS A COMPANY WITH A REGISTER ENTRY (2026-12-10). The lawyer's
+   * "Playllu s.r.o." variant replaced the "platforma Playllu" one once the
+   * company existed; a reader must be able to find it in the register.
+   */
+  it.each(NAMES)("names Playllu s.r.o. and its IČ and seat in %s", (name) => {
+    // Act
+    const text = visibleText(rendered(name));
+
+    // Assert
+    expect(text).toContain("Playllu s.r.o., IČ: 30294851, se sídlem Benešovská 1973/20, Vinohrady, 101 00 Praha 10");
+    expect(text).not.toMatch(/provozovatel(em)? platformy Playllu/i);
+  });
+
+  it.each(["terms", "privacy"] as const)("gives the company's file in the commercial register in %s", (name) => {
+    // Act
+    const text = visibleText(rendered(name));
+
+    // Assert
+    expect(text).toContain("Městským soudem v Praze, oddíl C, vložka 460573");
   });
 
   it("publishes the terms without a phone number", () => {

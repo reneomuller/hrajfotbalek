@@ -39,7 +39,10 @@ export const COOKIES_VERSION_WITH_ANALYTICS = "2.1" as const;
 
 /**
  * The operator, from the lawyer's brief (item 1.1) and the owner's ruling of
- * 2026-10-19: the operator is Playllu, the holding company. General and
+ * 2026-10-19: the operator is Playllu, the holding company — since
+ * 2026-12-10 named in all three documents as Playllu s.r.o., IČ 30294851,
+ * with its seat and register file (the lawyer's s.r.o. variant; the blanks are
+ * filled in `content/legal/substitutions.json`). General and
  * consumer matters go to `email`; personal-data matters to `privacyEmail`.
  * No phone number is published yet.
  *

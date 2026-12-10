@@ -28,6 +28,7 @@ import { strings } from "@/lib/strings";
 import tailwindConfig from "@/tailwind.config";
 import "./globals.css";
 import { NOT_INDEXED } from "@/lib/seo/site";
+import { NoSnippet } from "@/components/seo/NoSnippet";
 
 const themeColors = (tailwindConfig.theme?.extend?.colors ?? {}) as Record<string, string>;
 
@@ -226,6 +227,12 @@ export default async function RootLayout({
           >
             {/* Mounted once, here, so navigating never restarts the field. */}
             <SiteBackground />
+            {/*
+              NEVER A SEARCH SNIPPET: the header here, the footer and the tab
+              bar below. Wrapped, because Google reads the marker only from a
+              div, span or section — see `NoSnippet`.
+            */}
+            <NoSnippet>
             <Header
               /*
                 THE BELL'S ROWS (round 7, item 5). Fetched only for a signed-in
@@ -241,6 +248,7 @@ export default async function RootLayout({
                  bytes changed — the same cache-busting value `/account` uses. */
               photoVersion={player ? await profilePhotoVersion(player.photo_path) : null}
             />
+            </NoSnippet>
             {/*
               `--tabbar-h` is the bottom bar's footprint including the iPhone
               home indicator, and 0 at `md` where the bar is not rendered. One
@@ -266,7 +274,9 @@ export default async function RootLayout({
               style={{ paddingBottom: "var(--tabbar-h)" }}
             >
               {children}
-              <Footer />
+              <NoSnippet>
+                <Footer />
+              </NoSnippet>
               <ReviewPrompt game={await reviewPromptGame(reviewRead, locale)} />
               {/*
                 THE LAWYER'S BANNER (Texty pro web 9.2–9.3), back with the
@@ -288,7 +298,9 @@ export default async function RootLayout({
                 affordance pinned to the bottom of a large screen, miles from
                 anything — the header's link row carries navigation there, and
                 the two are mutually exclusive at every width. */}
-            <NavPill />
+            <NoSnippet>
+              <NavPill />
+            </NoSnippet>
           </SessionProvider>
         </LocaleProvider>
         {/*

@@ -184,3 +184,56 @@ describe("favicon.ico", () => {
     );
   });
 });
+
+/**
+ * THE ONLY TEXT GOOGLE MAY SHOW UNDER A SUB-LINK IS THE OWNER'S LINE
+ * (2026-12-10, "google is still showing wrong text under the sublinks").
+ *
+ * His lines are short, and Google builds its own from a page's text when a
+ * description is that short. `data-nosnippet` takes text out of that pool —
+ * but Google honours it ONLY on `div`, `span` and `section`, and round 43 put
+ * it on `<header>`, where it does nothing. So: the three sub-link routes wrap
+ * everything they render in `NoSnippet`, the chrome around them is wrapped in
+ * the root layout, and the marker may never sit on any other element again.
+ */
+describe("what Google may quote under a sub-link", () => {
+  const read = (file: string) => readFileSync(file, "utf8");
+
+  const sources = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const file = path.join(dir, name);
+      if (statSync(file).isDirectory()) return name === "__tests__" ? [] : sources(file);
+      return file.endsWith(".tsx") ? [file] : [];
+    });
+
+  it("puts the marker only on elements Google reads it from", () => {
+    // Act
+    const misplaced = [...sources("app"), ...sources("components")].flatMap((file) =>
+      [...read(file).matchAll(/<([A-Za-z][\w.]*)(?=[\s>])[^<]*?\bdata-nosnippet\b/g)]
+        .map((match) => match[1])
+        .filter((tag) => !["div", "span", "section"].includes(tag ?? ""))
+        .map((tag) => `${file}: <${tag}>`),
+    );
+
+    // Assert
+    expect(misplaced).toEqual([]);
+  });
+
+  it.each(["games", "login", "pass"])("leaves nothing on /%s but the owner's line", (route) => {
+    // Act
+    const layout = read(`app/${route}/layout.tsx`);
+
+    // Assert
+    expect(layout).toMatch(/<NoSnippet>\{children\}<\/NoSnippet>/);
+  });
+
+  it("keeps the header, the footer and the tab bar out of every page's snippet", () => {
+    // Act
+    const layout = read("app/layout.tsx");
+
+    // Assert
+    for (const chrome of ["<Header", "<Footer />", "<NavPill />"]) {
+      expect(layout).toMatch(new RegExp(`<NoSnippet>\\s*(\\{/\\*[\\s\\S]*?\\*/\\}\\s*)*${chrome}`));
+    }
+  });
+});

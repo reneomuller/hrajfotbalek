@@ -1,6 +1,62 @@
 {
-  "comment": "The ONLY edits made to the lawyer's documents in content/legal/original/. Each rule must match exactly `count` times or loading the document throws. Rulings by the owner, 2026-10-19: the effective date is the publication day, and there is no phone number yet. Rules with \"when\": \"analytics\" apply only while a GTM container is configured.",
+  "comment": "The ONLY edits made to the lawyer's documents in content/legal/original/. Each rule must match exactly `count` times or loading the document throws. Rulings by the owner, 2026-10-19: the effective date is the publication day, and there is no phone number yet. Rules with \"when\": \"analytics\" apply only while a GTM container is configured. 2026-12-10: the originals are the lawyer's \"Playllu s.r.o.\" variant of the same version 2.0 (the company was registered on 2026-11-23); its three register blanks are filled from the public register, and the effective date and version stay as published.",
   "rules": [
+    {
+      "document": "obchodni-podminky",
+      "find": "IČ: <span class=\"ph\">[●]</span>",
+      "replace": "IČ: 30294851",
+      "count": 1,
+      "why": "The operator's IČ, clause 1.1. Obchodní rejstřík (ARES), read 2026-12-10 on the owner's instruction: Playllu s.r.o., registered 2026-11-23, Městský soud v Praze, C 460573."
+    },
+    {
+      "document": "obchodni-podminky",
+      "find": "se sídlem <span class=\"ph\">[●]</span>",
+      "replace": "se sídlem Benešovská 1973/20, Vinohrady, 101 00 Praha 10",
+      "count": 1,
+      "why": "The operator's registered seat, clause 1.1. Obchodní rejstřík (ARES), read 2026-12-10 on the owner's instruction: Playllu s.r.o., registered 2026-11-23, Městský soud v Praze, C 460573."
+    },
+    {
+      "document": "obchodni-podminky",
+      "find": "vložka <span class=\"ph\">[●]</span>",
+      "replace": "vložka 460573",
+      "count": 1,
+      "why": "The operator's file in the commercial register, clause 1.1. Obchodní rejstřík (ARES), read 2026-12-10 on the owner's instruction: Playllu s.r.o., registered 2026-11-23, Městský soud v Praze, C 460573."
+    },
+    {
+      "document": "zasady-zpracovani-osobnich-udaju",
+      "find": "IČ: <span class=\"ph\">[●]</span>",
+      "replace": "IČ: 30294851",
+      "count": 1,
+      "why": "The operator's IČ, article 1.1. Obchodní rejstřík (ARES), read 2026-12-10 on the owner's instruction: Playllu s.r.o., registered 2026-11-23, Městský soud v Praze, C 460573."
+    },
+    {
+      "document": "zasady-zpracovani-osobnich-udaju",
+      "find": "se sídlem <span class=\"ph\">[●]</span>",
+      "replace": "se sídlem Benešovská 1973/20, Vinohrady, 101 00 Praha 10",
+      "count": 1,
+      "why": "The operator's registered seat, article 1.1. Obchodní rejstřík (ARES), read 2026-12-10 on the owner's instruction: Playllu s.r.o., registered 2026-11-23, Městský soud v Praze, C 460573."
+    },
+    {
+      "document": "zasady-zpracovani-osobnich-udaju",
+      "find": "vložka <span class=\"ph\">[●]</span>",
+      "replace": "vložka 460573",
+      "count": 1,
+      "why": "The operator's file in the commercial register, article 1.1. Obchodní rejstřík (ARES), read 2026-12-10 on the owner's instruction: Playllu s.r.o., registered 2026-11-23, Městský soud v Praze, C 460573."
+    },
+    {
+      "document": "zasady-pouzivani-cookies",
+      "find": "IČ: <span class=\"ph\">[●]</span>",
+      "replace": "IČ: 30294851",
+      "count": 1,
+      "why": "The operator's IČ, article 1.2. Obchodní rejstřík (ARES), read 2026-12-10 on the owner's instruction: Playllu s.r.o., registered 2026-11-23, Městský soud v Praze, C 460573."
+    },
+    {
+      "document": "zasady-pouzivani-cookies",
+      "find": "se sídlem <span class=\"ph\">[●]</span>",
+      "replace": "se sídlem Benešovská 1973/20, Vinohrady, 101 00 Praha 10",
+      "count": 1,
+      "why": "The operator's registered seat, article 1.2. Obchodní rejstřík (ARES), read 2026-12-10 on the owner's instruction: Playllu s.r.o., registered 2026-11-23, Městský soud v Praze, C 460573."
+    },
     {
       "document": "obchodni-podminky",
       "find": "<span class=\"ph\">[●]</span> 2026",

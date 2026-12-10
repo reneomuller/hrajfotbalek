@@ -37,8 +37,11 @@ export const strings = {
      * what should be written there.. the short ones"). A full-sentence version
      * shipped for a day and was reverted on his ruling. Known cost: Google
      * seldom shows a line this short and builds its own from the page's text
-     * — which is why the cookie banner and the header nav carry
-     * `data-nosnippet`, so what it builds comes from the page's own content.
+     * — so since 2026-12-10 it is left NOTHING to build from: the three
+     * routes and the chrome around them sit inside `NoSnippet`
+     * (`components/seo/NoSnippet.tsx`), and these lines are the only text a
+     * result may carry. The round-43 marker sat on `<header>`, where Google
+     * ignores it.
      */
     passDescription: "Explore Game Pass and get a better deal",
     gamesDescription: "Find a game and come play",
@@ -124,7 +127,7 @@ export const strings = {
      * their own: a footer link and the page it opens are one concept, and two
      * keys for one name drift apart in translation.
      */
-    copyright: "© Playllu",
+    copyright: "© Playllu s.r.o.",
     // A real address in the footer of every page. A booking product that takes
     // money and holds personal data needs one reachable line that is not a
     // WhatsApp group, and GDPR expects a controller contact anyway.
