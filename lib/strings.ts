@@ -33,19 +33,20 @@ export const strings = {
      */
     passTitle: "Game Pass",
     /*
-     * THE OWNER'S SHORT LINES STAND (2026-12-08, "we already discussed before
-     * what should be written there.. the short ones"). A full-sentence version
-     * shipped for a day and was reverted on his ruling. Known cost: Google
-     * seldom shows a line this short and builds its own from the page's text
-     * — so since 2026-12-10 it is left NOTHING to build from: the three
-     * routes and the chrome around them sit inside `NoSnippet`
-     * (`components/seo/NoSnippet.tsx`), and these lines are the only text a
-     * result may carry. The round-43 marker sat on `<header>`, where Google
-     * ignores it.
+     * FULL LINES, NOT LABELS (the owner, 2026-12-10: "let's make the google
+     * descriptions longer then, as you proposed before"). They shipped for a
+     * day on 2026-12-08, were reverted for his short labels, and Google kept
+     * printing its own text under the sub-links. A line of 100–160 characters
+     * is what Google shows as written — and nothing else on these three pages
+     * may be quoted: they sit inside `NoSnippet`
+     * (`components/seo/NoSnippet.tsx`).
      */
-    passDescription: "Explore Game Pass and get a better deal",
-    gamesDescription: "Find a game and come play",
-    loginDescription: "Sign in",
+    passDescription:
+      "Game Pass: buy Credits in a bundle and pay less per game. One Credit is one place in any game, valid 60 days, returned if you cancel in time.",
+    gamesDescription:
+      "Every upcoming pickup game in Prague in one list: day, venue, kick-off and spots left. Pick one and book your place online in a minute.",
+    loginDescription:
+      "Sign in to Hraj Fotbal with your email and password or with Google. Your bookings, Credits and profile are waiting, and your next game is a tap away.",
   },
 
   brand: {

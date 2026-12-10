@@ -133,20 +133,21 @@ describe("the sub-links' titles and lines", () => {
     expect(meta.passTitle).toBe("Game Pass");
   });
 
-  // The owner's own short lines (ruled again 2026-12-08, after a full-sentence
-  // version shipped for a day): exact, so nobody "improves" them.
-  it("are the owner's words in Czech", () => {
+  /*
+   * FULL LINES (the owner, 2026-12-10: "let's make the google descriptions
+   * longer then, as you proposed before. I even like how they were written").
+   * A line of 100–160 characters is what Google shows as written; the short
+   * labels of rows 428 and 481 were replaced by text Google built itself.
+   */
+  it.each(["en", "cs", "ru", "uk"] as const)("each sub-link line is long enough to be shown as written (%s)", (locale) => {
     // Act
-    const { meta } = resolveStrings("cs");
+    const { meta } = resolveStrings(locale);
 
     // Assert
-    expect(meta.passDescription).toBe("Objev Game Pass a získej výhodnější nabídku");
-    expect(meta.gamesDescription).toBe("Najdi si zápas a přijď si zahrát");
-    expect(meta.loginDescription).toBe("Přihlas se");
-  });
-
-  it("explore, in English", () => {
-    expect(resolveStrings("en").meta.passDescription).toBe("Explore Game Pass and get a better deal");
+    for (const line of [meta.passDescription, meta.gamesDescription, meta.loginDescription]) {
+      expect(line.length).toBeGreaterThanOrEqual(100);
+      expect(line.length).toBeLessThanOrEqual(160);
+    }
   });
 });
 
