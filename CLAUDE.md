@@ -604,6 +604,14 @@ reading the ledger back after the clicks showed two rows. **Key the two halves o
 any arm/confirm swap apart**, and assert the arm click by its effect on the
 database, not by what appears on screen.
 
+**GOOGLE READS `data-nosnippet` ONLY FROM `div`, `span` AND `section`.** Round
+43 put it on `<header>` to keep the nav out of the lines under the sub-links,
+and it did nothing — silently, like every attribute a crawler does not know.
+`components/seo/NoSnippet.tsx` is the only way to mark text; a test refuses the
+attribute anywhere else. **And check it in a RENDERED page, as Googlebot**: the
+raw HTML carries streamed content in hidden `S:` chunks outside every wrapper,
+which React moves into place, so a `curl` both over- and under-reports.
+
 ## A migration's verification block may not write a row
 
 **Effective 2026-09-12, after it cost a production cleanup.** A migration
